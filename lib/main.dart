@@ -1,8 +1,16 @@
 import 'package:flutter/material.dart';
 import 'screens/login_screen.dart';
 
-void main() {
-  runApp(const SentinaApp());
+import 'package:supabase_flutter/supabase_flutter.dart';
+
+Future<void> main() async {
+  WidgetsFlutterBinding.ensureInitialized();
+
+  await Supabase.initialize(
+    url: 'https://lzhfeqlmqczzwjaitivb.supabase.co',
+    publishableKey: 'sb_publishable_8Vh-qNZxZpcJW4yInjx0eQ_RCtrqlUd',
+  );
+  runApp(SentinaApp());
 }
 
 class SentinaApp extends StatelessWidget {

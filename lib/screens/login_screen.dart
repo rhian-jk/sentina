@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:supabase_flutter/supabase_flutter.dart';
 import '../models/equipment.dart';
 import 'dashboard_screen.dart';
 
@@ -223,11 +224,11 @@ class _LoginScreenState extends State<LoginScreen> {
   }
 
   void _submitLogin() {
-    final identifier = _emailController.text.trim();
+    final email = _emailController.text.trim();
     final password = _passwordController.text.trim();
     final pin = _pinController.text.trim();
 
-    if (identifier.isEmpty) {
+    if (email.isEmpty) {
       setState(() => _errorText = 'Please enter your email or ID.');
       return;
     }
@@ -249,8 +250,8 @@ class _LoginScreenState extends State<LoginScreen> {
         if (u == null) return false;
         if (u.role != _selectedRole || u.labName != _selectedLab) return false;
         final idOrEmailMatches =
-            u.email.toLowerCase() == identifier.toLowerCase() ||
-                u.userId.toLowerCase() == identifier.toLowerCase();
+            u.email.toLowerCase() == email.toLowerCase() ||
+                u.userId.toLowerCase() == email.toLowerCase();
         if (!idOrEmailMatches) return false;
         if (_usesPin) {
           return u.securityPin == pin;
@@ -267,6 +268,8 @@ class _LoginScreenState extends State<LoginScreen> {
     }
 
     currentUserNotifier.value = matched;
+    final future=Supabase.instance.client
+    .auth.signInWithPassword(password: password, email: email);
     Navigator.pushReplacement(
       context,
       MaterialPageRoute(builder: (_) => const DashboardScreen()),
