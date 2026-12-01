@@ -1,220 +1,198 @@
 import 'package:flutter/material.dart';
+import 'package:supabase_flutter/supabase_flutter.dart';
 import '../models/equipment.dart';
 
-class WaiverDialog extends StatelessWidget {
+class WaiverDialog extends StatefulWidget {
   final BorrowRecord record;
-
   const WaiverDialog({super.key, required this.record});
 
-  void _approveWaiver(BuildContext context) {
+  @override
+  State<WaiverDialog> createState() => _WaiverDialogState();
+}
+
+class _WaiverDialogState extends State<WaiverDialog> {
+  final SupabaseClient _db = Supabase.instance.client;
+  final _remarksController = TextEditingController();
+  bool _isSubmitting = false;
+
+  Future<void> _decide(bool approve) async {
+    if (_isSubmitting) return;
     final prof = currentUserNotifier.value;
-    record.waiverStatus = 'Approved';
-    record.status = 'Pending Lab Permit';
+    if (prof == null) return;
 
-    addNotification(
-      targetUserId: record.borrowerId,
-      labName: record.labName,
-      title: 'Professor Waiver Approved',
-      message:
-          'Prof. ${prof?.fullName ?? record.professorName ?? "Faculty"} approved your waiver for ${record.quantity} x ${record.equipmentName}. Now awaiting Lab Technician permit.',
-    );
+    setState(() => _isSubmitting = true);
 
-    addNotification(
-      targetUserId: 'LAB_TECH',
-      targetRole: 'Lab Technician',
-      labName: record.labName,
-      title: 'Request Ready for Lab Permit',
-      message:
-          '${record.borrowerName} (${record.quantity} x ${record.equipmentName}) has an approved waiver from Prof. ${prof?.fullName ?? record.professorName ?? "Faculty"} and awaits lab permit.',
-    );
+    final rec = widget.record;
+    final remark = _remarksController.text.trim();
 
-    addAuditLog(
-      actorName: prof?.fullName ?? record.professorName ?? 'Faculty',
-      actorRole: 'Faculty',
-      labName: record.labName,
-      actionType: 'WAIVER',
-      summary:
-          'Approved waiver for ${record.borrowerName} (${record.quantity}x ${record.equipmentName}, ${record.durationDays}d).',
-    );
+    if (approve) {
+      rec.waiverStatus = 'Approved';
+      rec.status = 'Awaiting Lab Permit';
+    } else {
+      rec.waiverStatus = 'Declined';
+      rec.status = 'Waiver Declined';
 
-    final messenger = ScaffoldMessenger.of(context);
-    notifyInventoryChanged();
-    Navigator.pop(context);
-
-    messenger.showSnackBar(
-      SnackBar(
-        content: Text('Waiver approved for ${record.borrowerName}.'),
-        backgroundColor: Colors.teal,
-      ),
-    );
-  }
-
-  void _declineWaiver(BuildContext context) {
-    final prof = currentUserNotifier.value;
-    record.waiverStatus = 'Declined';
-    record.status = 'Waiver Declined';
-
-    final eq = globalEquipmentList.cast<Equipment?>().firstWhere(
-          (e) => e!.id == record.equipmentId,
-          orElse: () => null,
-        );
-    if (eq != null) {
-      eq.availableStock =
-          (eq.availableStock + record.quantity).clamp(0, eq.totalStock);
-      eq.borrowedStock =
-          (eq.borrowedStock - record.quantity).clamp(0, eq.totalStock);
-      if (eq.availableStock > 0) {
-        eq.status = 'Available';
+      final eq = globalEquipmentList.cast<Equipment?>().firstWhere(
+            (e) => e!.id == rec.equipmentId,
+            orElse: () => null,
+          );
+      if (eq != null) {
+        eq.borrowedStock =
+            (eq.borrowedStock - rec.quantity).clamp(0, eq.totalStock);
+        eq.availableStock = (eq.totalStock - eq.borrowedStock - eq.brokenStock)
+            .clamp(0, eq.totalStock);
+        if (eq.availableStock > 0 && !eq.isBroken) {
+          eq.status = 'Available';
+          notifyWaitlistForEquipment(eq.id, eq.availableStock);
+        }
+        if (eq.dbId != null) {
+          try {
+            await _db.from('equipment').update({
+              'available_stock': eq.availableStock,
+              'borrowed_stock': eq.borrowedStock,
+              'status': eq.status,
+            }).eq('id', eq.dbId!);
+          } catch (_) {}
+        }
       }
-      notifyWaitlistForEquipment(eq.id, eq.availableStock);
     }
 
+    final recIdInt = int.tryParse(rec.id);
+    if (recIdInt != null) {
+      try {
+        await _db.from('borrow_records').update({
+          'waiver_status': rec.waiverStatus,
+          'status': rec.status,
+        }).eq('id', recIdInt);
+      } catch (_) {}
+    }
+
+    final studentNotifTitle =
+        approve ? 'Professor Waiver Approved' : 'Professor Waiver Declined';
+    final studentNotifMsg = approve
+        ? 'Prof. ${prof.fullName} approved your waiver for ${rec.quantity}x ${rec.equipmentName}. Now awaiting Lab Technician permit.'
+        : 'Prof. ${prof.fullName} declined your waiver for ${rec.quantity}x ${rec.equipmentName}${remark.isNotEmpty ? " ($remark)" : ""}.';
+
     addNotification(
-      targetUserId: record.borrowerId,
-      labName: record.labName,
-      title: 'Professor Waiver Declined',
-      message:
-          'Prof. ${prof?.fullName ?? record.professorName ?? "Faculty"} declined your waiver for ${record.quantity} x ${record.equipmentName}. Reserved stock was released.',
+      targetUserId: rec.borrowerId,
+      labName: rec.labName,
+      title: studentNotifTitle,
+      message: studentNotifMsg,
     );
+
+    if (approve) {
+      addNotification(
+        targetUserId: 'LAB_TECH',
+        targetRole: 'Lab Technician',
+        labName: rec.labName,
+        title: 'Waiver Approved — Permit Needed',
+        message:
+            '${rec.borrowerName}\'s waiver for ${rec.quantity}x ${rec.equipmentName} was approved by Prof. ${prof.fullName}. Ready for permit review.',
+      );
+    }
+
+    final auditSummary =
+        'Prof. ${prof.fullName} ${approve ? "approved" : "declined"} ${rec.borrowerName}\'s waiver for ${rec.quantity}x ${rec.equipmentName}${remark.isNotEmpty ? " • Remark: $remark" : ""}.';
 
     addAuditLog(
-      actorName: prof?.fullName ?? record.professorName ?? 'Faculty',
-      actorRole: 'Faculty',
-      labName: record.labName,
-      actionType: 'WAIVER',
-      summary:
-          'Declined waiver for ${record.borrowerName} (${record.quantity}x ${record.equipmentName}); stock restored.',
+      actorName: prof.fullName,
+      actorRole: prof.role,
+      labName: rec.labName,
+      actionType: approve ? 'WAIVER_APPROVED' : 'WAIVER_DECLINED',
+      summary: auditSummary,
     );
 
-    final messenger = ScaffoldMessenger.of(context);
-    notifyInventoryChanged();
-    Navigator.pop(context);
+    final labId = labIdByName[rec.labName] ?? 1;
+    try {
+      await _db.from('notifications').insert({
+        'target_role': approve ? 'Lab Technician' : 'Student',
+        'lab_id': labId,
+        'title': studentNotifTitle,
+        'message': studentNotifMsg,
+        'is_read': false,
+        'created_at': DateTime.now().toIso8601String(),
+      });
+    } catch (_) {}
 
-    messenger.showSnackBar(
+    try {
+      await _db.from('audit_logs').insert({
+        'lab_id': labId,
+        'action_type': approve ? 'WAIVER_APPROVED' : 'WAIVER_DECLINED',
+        'summary': auditSummary,
+        'created_at': DateTime.now().toIso8601String(),
+      });
+    } catch (_) {}
+
+    notifyInventoryChanged();
+    if (!mounted) return;
+    Navigator.pop(context);
+    ScaffoldMessenger.of(context).showSnackBar(
       SnackBar(
         content: Text(
-            'Waiver declined for ${record.borrowerName}; stock restored.'),
-        backgroundColor: Colors.orange.shade800,
+          approve
+              ? 'Waiver approved for ${rec.borrowerName}.'
+              : 'Waiver declined for ${rec.borrowerName}.',
+        ),
       ),
     );
   }
 
   @override
+  void dispose() {
+    _remarksController.dispose();
+    super.dispose();
+  }
+
+  @override
   Widget build(BuildContext context) {
-    final imgPath = getEquipmentImagePath(record.equipmentId);
+    final rec = widget.record;
 
     return AlertDialog(
+      insetPadding: const EdgeInsets.symmetric(horizontal: 14, vertical: 20),
+      backgroundColor: Colors.white,
       shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(18)),
-      title: const Row(
-        children: [
-          Icon(Icons.verified_user_outlined, color: Color(0xFF1565C0)),
-          SizedBox(width: 8),
-          Expanded(
-            child: Text(
-              'Professor Waiver Review',
-              style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold),
-            ),
-          ),
-        ],
+      title: const Text(
+        'Waiver Authorization Decision',
+        style: TextStyle(fontSize: 17, fontWeight: FontWeight.bold),
       ),
-      content: SingleChildScrollView(
-        child: SizedBox(
-          width: 440,
+      content: ConstrainedBox(
+        constraints: BoxConstraints(
+          maxWidth: 440,
+          maxHeight: MediaQuery.sizeOf(context).height * 0.62,
+        ),
+        child: SingleChildScrollView(
           child: Column(
             mainAxisSize: MainAxisSize.min,
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              Container(
-                padding: const EdgeInsets.all(12),
-                decoration: BoxDecoration(
-                  color: const Color(0xFFF4F7FC),
-                  borderRadius: BorderRadius.circular(14),
-                  border: Border.all(color: Colors.blue.shade100),
-                ),
-                child: Row(
-                  children: [
-                    Container(
-                      width: 78,
-                      height: 78,
-                      padding: const EdgeInsets.all(6),
-                      decoration: BoxDecoration(
-                        color: Colors.white,
-                        borderRadius: BorderRadius.circular(12),
-                        border: Border.all(color: Colors.grey.shade200),
-                      ),
-                      child: Image.asset(
-                        imgPath,
-                        fit: BoxFit.contain,
-                        errorBuilder: (_, _, _) => Icon(
-                          Icons.science_outlined,
-                          size: 36,
-                          color: Colors.blue.shade700,
-                        ),
-                      ),
-                    ),
-                    const SizedBox(width: 12),
-                    Expanded(
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          Text(
-                            record.equipmentName,
-                            style: const TextStyle(
-                              fontWeight: FontWeight.bold,
-                              fontSize: 15,
-                            ),
-                          ),
-                          Text(
-                            'Code: ${record.modelCode} • ${record.labName}',
-                            style: TextStyle(
-                              fontSize: 12,
-                              color: Colors.grey.shade700,
-                            ),
-                          ),
-                          const SizedBox(height: 6),
-                          Wrap(
-                            spacing: 6,
-                            runSpacing: 4,
-                            children: [
-                              _miniTag('Qty: ${record.quantity}'),
-                              _miniTag('${record.durationDays} day(s)'),
-                              _miniTag('Due: ${formatShortDate(record.dueDate)}'),
-                            ],
-                          ),
-                        ],
-                      ),
-                    ),
-                  ],
-                ),
-              ),
-              const SizedBox(height: 14),
               Text(
-                'Student: ${record.borrowerName} (ID: ${record.borrowerId})',
-                style: const TextStyle(fontWeight: FontWeight.w600),
+                'Student: ${rec.borrowerName} (${rec.borrowerId})',
+                style:
+                    const TextStyle(fontWeight: FontWeight.bold, fontSize: 13.5),
               ),
               const SizedBox(height: 4),
-              Text('Department: ${record.department}'),
-              const SizedBox(height: 4),
               Text(
-                  'Professor Indicated: ${record.professorName ?? "-"} (${record.professorEmail ?? "no email"})'),
-              const SizedBox(height: 10),
-              Container(
-                width: double.infinity,
-                padding: const EdgeInsets.all(10),
-                decoration: BoxDecoration(
-                  color: Colors.grey.shade50,
-                  borderRadius: BorderRadius.circular(10),
-                  border: Border.all(color: Colors.grey.shade200),
-                ),
-                child: Text(
-                  'Purpose: ${record.purpose}',
-                  style: const TextStyle(fontSize: 13),
-                ),
+                'Item: ${rec.quantity}x ${rec.equipmentName} (${rec.modelCode})',
+                style: const TextStyle(fontSize: 13),
+              ),
+              Text(
+                'Mode: ${rec.requestMode} • Borrow: ${formatShortDate(rec.borrowDate)} • Due: ${formatShortDate(rec.dueDate)}',
+                style: TextStyle(fontSize: 12, color: Colors.grey.shade700),
+              ),
+              Text(
+                'Purpose: ${rec.purpose}',
+                style: TextStyle(fontSize: 12, color: Colors.grey.shade700),
               ),
               const SizedBox(height: 12),
-              Text(
-                'Approving confirms you authorize this student to borrow the equipment above under your name.',
-                style: TextStyle(fontSize: 12, color: Colors.grey.shade700),
+              TextField(
+                controller: _remarksController,
+                maxLines: 2,
+                decoration: InputDecoration(
+                  labelText: 'Remarks / Notes (Optional)',
+                  isDense: true,
+                  border: OutlineInputBorder(
+                      borderRadius: BorderRadius.circular(11)),
+                ),
               ),
             ],
           ),
@@ -222,39 +200,25 @@ class WaiverDialog extends StatelessWidget {
       ),
       actions: [
         TextButton(
-          onPressed: () => Navigator.pop(context),
+          onPressed: _isSubmitting ? null : () => Navigator.pop(context),
           child: const Text('Cancel'),
         ),
-        ElevatedButton(
-          onPressed: () => _declineWaiver(context),
-          style: ElevatedButton.styleFrom(backgroundColor: Colors.redAccent),
-          child: const Text('Decline', style: TextStyle(color: Colors.white)),
+        OutlinedButton(
+          onPressed: _isSubmitting ? null : () => _decide(false),
+          style: OutlinedButton.styleFrom(foregroundColor: Colors.redAccent),
+          child: const Text('Decline'),
         ),
         ElevatedButton(
-          onPressed: () => _approveWaiver(context),
-          style: ElevatedButton.styleFrom(backgroundColor: Colors.teal.shade700),
-          child: const Text('Approve Waiver',
-              style: TextStyle(color: Colors.white)),
+          onPressed: _isSubmitting ? null : () => _decide(true),
+          child: _isSubmitting
+              ? const SizedBox(
+                  height: 16,
+                  width: 16,
+                  child: CircularProgressIndicator(strokeWidth: 2),
+                )
+              : const Text('Approve Waiver'),
         ),
       ],
-    );
-  }
-
-  Widget _miniTag(String label) {
-    return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
-      decoration: BoxDecoration(
-        color: Colors.blue.shade50,
-        borderRadius: BorderRadius.circular(20),
-      ),
-      child: Text(
-        label,
-        style: TextStyle(
-          fontSize: 11,
-          fontWeight: FontWeight.w600,
-          color: Colors.blue.shade900,
-        ),
-      ),
     );
   }
 }
