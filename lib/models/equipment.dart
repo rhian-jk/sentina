@@ -140,12 +140,14 @@ class BorrowRecord {
 }
 
 class Equipment {
+  final int? dbId;
   final String id;
   final String name;
   final String modelCode;
   final String labName;
   final String category;
   String status;
+  bool? availabilityOverride;
   String conditionStatus;
   final int totalStock;
   int availableStock;
@@ -158,12 +160,14 @@ class Equipment {
   final String description;
 
   Equipment({
+    this.dbId,
     required this.id,
     required this.name,
     required this.modelCode,
     required this.labName,
     required this.category,
     this.status = 'Available',
+    this.availabilityOverride,
     this.conditionStatus = 'Good / Ready',
     required this.totalStock,
     required this.availableStock,
@@ -175,6 +179,43 @@ class Equipment {
     required this.specifications,
     required this.description,
   });
+
+  factory Equipment.fromMap(
+    Map<String, dynamic> map, {
+    required String labName,
+    String fallbackImage = 'assets/images/beaker.jpg',
+  }) {
+    final rawSpecs = map['specifications'];
+    final parsedSpecs = <String, String>{};
+    if (rawSpecs is Map) {
+      for (final entry in rawSpecs.entries) {
+        parsedSpecs[entry.key.toString()] = entry.value?.toString() ?? '';
+      }
+    }
+
+    final rawImage = (map['image_path'] as String?)?.trim() ?? '';
+
+    return Equipment(
+      dbId: map['id'] as int?,
+      id: (map['id'] ?? map['model_code'] ?? '').toString(),
+      name: (map['name'] ?? '').toString(),
+      modelCode: (map['model_code'] ?? '').toString(),
+      labName: labName,
+      category: (map['category'] ?? 'General').toString(),
+      status: (map['status'] ?? 'Available').toString(),
+      availabilityOverride: map['availability_override'] as bool?,
+      conditionStatus: (map['condition_status'] ?? 'Good / Ready').toString(),
+      totalStock: (map['total_stock'] as int?) ?? 0,
+      availableStock: (map['available_stock'] as int?) ?? 0,
+      borrowedStock: (map['borrowed_stock'] as int?) ?? 0,
+      brokenStock: (map['broken_stock'] as int?) ?? 0,
+      location: (map['location'] ?? '').toString(),
+      imagePath: rawImage.isNotEmpty ? rawImage : fallbackImage,
+      safetyNote: (map['safety_note'] ?? '').toString(),
+      specifications: parsedSpecs,
+      description: (map['description'] ?? '').toString(),
+    );
+  }
 
   bool get isBroken =>
       brokenStock > 0 ||

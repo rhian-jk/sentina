@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'screens/login_screen.dart';
+import 'models/equipment.dart';
 
 import 'package:supabase_flutter/supabase_flutter.dart';
 
@@ -10,8 +11,10 @@ Future<void> main() async {
     url: 'https://lzhfeqlmqczzwjaitivb.supabase.co',
     publishableKey: 'sb_publishable_8Vh-qNZxZpcJW4yInjx0eQ_RCtrqlUd',
   );
+  await syncLabsAndEquipmentFromSupabase(Supabase.instance.client);
   runApp(SentinaApp());
 }
+final supabase=Supabase.instance.client;
 
 class SentinaApp extends StatelessWidget {
   const SentinaApp({super.key});

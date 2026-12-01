@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:supabase_flutter/supabase_flutter.dart';
 import '../models/equipment.dart';
 import '../widgets/borrow_dialog.dart';
 import '../widgets/return_dialog.dart';
@@ -28,7 +29,7 @@ class _RoleThemePalette {
 final Map<String, bool> _labAvailabilityOverrideById = <String, bool>{};
 
 bool _isEquipmentSelectableForBorrow(Equipment eq) {
-  final override = _labAvailabilityOverrideById[eq.id];
+  final override = eq.availabilityOverride ?? _labAvailabilityOverrideById[eq.id];
   if (override != null) {
     return override && eq.availableStock > 0;
   }
@@ -36,7 +37,7 @@ bool _isEquipmentSelectableForBorrow(Equipment eq) {
 }
 
 String _availabilityChoiceValue(Equipment eq) {
-  final override = _labAvailabilityOverrideById[eq.id];
+  final override = eq.availabilityOverride ?? _labAvailabilityOverrideById[eq.id];
   if (override != null) {
     return override ? 'Available' : 'Unavailable';
   }
@@ -228,8 +229,373 @@ class DashboardScreen extends StatefulWidget {
 }
 
 class _DashboardScreenState extends State<DashboardScreen> {
+  final SupabaseClient _db = Supabase.instance.client;
+  RealtimeChannel? _realtimeChannel;
+
   bool _showNotifBubble = false;
   String _techFilterTab = 'All';
+
+  int? _parseInt(dynamic val) {
+    if (val is int) return val;
+    if (val is num) return val.toInt();
+    if (val is String) return int.tryParse(val.trim());
+    return null;
+  }
+
+  DateTime _parseDate(dynamic val) {
+    if (val is DateTime) return val;
+    if (val is String && val.trim().isNotEmpty) {
+      return DateTime.tryParse(val.trim()) ?? DateTime.now();
+    }
+    return DateTime.now();
+  }
+
+  @override
+  void initState() {
+    super.initState();
+    _refreshFromSupabase();
+    _subscribeToRealtime();
+  }
+
+  @override
+  void dispose() {
+    if (_realtimeChannel != null) {
+      _db.removeChannel(_realtimeChannel!);
+    }
+    super.dispose();
+  }
+
+  void _subscribeToRealtime() {
+    try {
+      _realtimeChannel = _db
+          .channel('sentina-live-dashboard')
+          .onPostgresChanges(
+            event: PostgresChangeEvent.all,
+            schema: 'public',
+            table: 'equipment',
+            callback: (_) => _refreshFromSupabase(),
+          )
+          .onPostgresChanges(
+            event: PostgresChangeEvent.all,
+            schema: 'public',
+            table: 'borrow_records',
+            callback: (_) => _refreshFromSupabase(),
+          )
+          .onPostgresChanges(
+            event: PostgresChangeEvent.all,
+            schema: 'public',
+            table: 'notifications',
+            callback: (_) => _refreshFromSupabase(),
+          )
+          .onPostgresChanges(
+            event: PostgresChangeEvent.all,
+            schema: 'public',
+            table: 'audit_logs',
+            callback: (_) => _refreshFromSupabase(),
+          )
+          .onPostgresChanges(
+            event: PostgresChangeEvent.all,
+            schema: 'public',
+            table: 'users',
+            callback: (_) => _refreshFromSupabase(),
+          )
+          .subscribe();
+    } catch (_) {}
+  }
+
+  Future<void> _refreshFromSupabase() async {
+    try {
+      await syncLabsAndEquipmentFromSupabase(_db);
+
+      final Map<int, Map<String, dynamic>> usersByDbId = {};
+      final Map<String, Map<String, dynamic>> usersByCode = {};
+      final List<dynamic> userRows = await _db.from('users').select('*');
+      final fetchedUsers = <AppUser>[];
+
+      for (final r in userRows) {
+        if (r is Map<String, dynamic>) {
+          final dbId = _parseInt(r['id']);
+          if (dbId != null) usersByDbId[dbId] = r;
+
+          final code =
+              ((r['user_code'] ?? r['user_id'] ?? r['id'] ?? '').toString())
+                  .trim();
+          if (code.isNotEmpty) usersByCode[code.toLowerCase()] = r;
+
+          final labId = _parseInt(r['lab_id']);
+          final labName = ((r['lab_name'] as String?) ?? '').trim().isNotEmpty
+              ? (r['lab_name'] as String).trim()
+              : (labNameById[labId] ?? 'Medical Lab');
+          final email = ((r['email'] ?? '').toString()).trim();
+          if (email.isNotEmpty || code.isNotEmpty) {
+            fetchedUsers.add(AppUser(
+              userId: code,
+              fullName: ((r['full_name'] ?? '').toString()).trim(),
+              email: email,
+              password: r['password']?.toString(),
+              role: ((r['role'] ?? 'Student').toString()).trim(),
+              labName: labName,
+              department: r['department']?.toString(),
+              securityPin: r['security_pin']?.toString(),
+            ));
+          }
+        }
+      }
+      if (fetchedUsers.isNotEmpty) {
+        registeredUsers
+          ..clear()
+          ..addAll(fetchedUsers);
+      }
+
+      final Map<int, Equipment> eqByDbId = {};
+      for (final eq in globalEquipmentList) {
+        if (eq.dbId != null) eqByDbId[eq.dbId!] = eq;
+      }
+
+      final List<dynamic> borrowRows =
+          await _db.from('borrow_records').select('*');
+      if (borrowRows.isNotEmpty) {
+        final fetchedBorrows = <BorrowRecord>[];
+        for (final r in borrowRows) {
+          if (r is! Map<String, dynamic>) continue;
+          final borrowerDbId = _parseInt(r['borrower_id']);
+          final borrowerRow =
+              borrowerDbId != null ? usersByDbId[borrowerDbId] : null;
+
+          final profDbId = _parseInt(r['professor_id']);
+          final profRow = profDbId != null ? usersByDbId[profDbId] : null;
+
+          final eqDbIdInt = _parseInt(r['equipment_id']);
+          final eqObj = eqDbIdInt != null ? eqByDbId[eqDbIdInt] : null;
+
+          final labId = _parseInt(r['lab_id']);
+          final labName =
+              labNameById[labId] ?? eqObj?.labName ?? 'Medical Lab';
+
+          final qty = _parseInt(r['quantity']) ?? 1;
+          final returnedQty = _parseInt(r['returned_quantity']) ?? 0;
+          final pendingReturnQty = _parseInt(r['pending_return_quantity']) ?? 0;
+
+          fetchedBorrows.add(BorrowRecord(
+            id: (r['id'] ?? '').toString(),
+            borrowerName: ((r['borrower_name'] ??
+                        borrowerRow?['full_name'] ??
+                        'Borrower')
+                    .toString())
+                .trim(),
+            borrowerId: ((r['borrower_code'] ??
+                        borrowerRow?['user_code'] ??
+                        r['borrower_id'] ??
+                        '')
+                    .toString())
+                .trim(),
+            borrowerRole: ((r['borrower_role'] ??
+                        borrowerRow?['role'] ??
+                        'Student')
+                    .toString())
+                .trim(),
+            labName: labName,
+            professorName: (r['professor_name'] ?? profRow?['full_name'])
+                ?.toString(),
+            professorEmail: (r['professor_email'] ?? profRow?['email'])
+                ?.toString(),
+            department: ((r['department'] ??
+                        borrowerRow?['department'] ??
+                        'General')
+                    .toString())
+                .trim(),
+            equipmentId: eqObj?.id ?? (eqDbIdInt?.toString() ?? ''),
+            equipmentName:
+                ((r['equipment_name'] ?? eqObj?.name ?? 'Equipment')
+                        .toString())
+                    .trim(),
+            modelCode:
+                ((r['model_code'] ?? eqObj?.modelCode ?? '').toString()).trim(),
+            quantity: qty,
+            returnedQuantity: returnedQty,
+            pendingReturnQuantity: pendingReturnQty,
+            borrowDate: _parseDate(r['borrow_date'] ?? r['created_at']),
+            dueDate: _parseDate(
+                r['due_date'] ?? r['borrow_date'] ?? r['created_at']),
+            returnDate:
+                r['return_date'] != null ? _parseDate(r['return_date']) : null,
+            returnCondition: r['return_condition']?.toString(),
+            techNote: r['tech_note']?.toString(),
+            paymentWaiverStatus:
+                (r['payment_waiver_status'] ?? 'None').toString(),
+            paymentNote: r['payment_note']?.toString(),
+            paymentWaiverUpdatedAt: r['payment_waiver_updated_at'] != null
+                ? _parseDate(r['payment_waiver_updated_at'])
+                : null,
+            professorConfirmedBy: r['professor_confirmed_by']?.toString(),
+            purpose: (r['purpose'] ?? '').toString(),
+            requestMode: (r['request_mode'] ?? 'Urgent').toString(),
+            waiverStatus: (r['waiver_status'] ?? 'Not Required').toString(),
+            labPermitted: (r['lab_permitted'] as bool?) ?? false,
+            status: (r['status'] ?? 'Pending').toString(),
+          ));
+        }
+        globalBorrowHistory
+          ..clear()
+          ..addAll(fetchedBorrows);
+      }
+
+      final List<dynamic> notifRows =
+          await _db.from('notifications').select('*');
+      if (notifRows.isNotEmpty) {
+        final fetchedNotifs = <AppNotification>[];
+        for (final r in notifRows) {
+          if (r is! Map<String, dynamic>) continue;
+          final targetDbId = _parseInt(r['target_user_id']);
+          final targetUserRow =
+              targetDbId != null ? usersByDbId[targetDbId] : null;
+          final labId = _parseInt(r['lab_id']);
+
+          fetchedNotifs.add(AppNotification(
+            id: (r['id'] ?? '').toString(),
+            targetUserId: ((r['target_user_code'] ??
+                        targetUserRow?['user_code'] ??
+                        r['target_user_id'] ??
+                        'ALL_LAB')
+                    .toString())
+                .trim(),
+            targetRole: r['target_role']?.toString(),
+            targetProfessorEmail: r['target_professor_email']?.toString(),
+            labName: labNameById[labId] ?? 'Medical Lab',
+            title: (r['title'] ?? 'Notification').toString(),
+            message: (r['message'] ?? '').toString(),
+            createdAt: _parseDate(r['created_at']),
+            isRead: (r['is_read'] as bool?) ?? false,
+          ));
+        }
+        globalNotifications
+          ..clear()
+          ..addAll(fetchedNotifs);
+      }
+
+      final List<dynamic> logRows = await _db.from('audit_logs').select('*');
+      if (logRows.isNotEmpty) {
+        final fetchedLogs = <AuditLogEntry>[];
+        for (final r in logRows) {
+          if (r is! Map<String, dynamic>) continue;
+          final actorDbId = _parseInt(r['actor_id']);
+          final actorRow = actorDbId != null ? usersByDbId[actorDbId] : null;
+          final labId = _parseInt(r['lab_id']);
+
+          fetchedLogs.add(AuditLogEntry(
+            id: (r['id'] ?? '').toString(),
+            timestamp: _parseDate(r['created_at']),
+            actorName: ((r['actor_name'] ??
+                        actorRow?['full_name'] ??
+                        'System')
+                    .toString())
+                .trim(),
+            actorRole: ((r['actor_role'] ?? actorRow?['role'] ?? 'System')
+                    .toString())
+                .trim(),
+            labName: labNameById[labId] ?? 'Medical Lab',
+            actionType: (r['action_type'] ?? 'UPDATE').toString(),
+            summary: (r['summary'] ?? '').toString(),
+          ));
+        }
+        globalAuditLogs
+          ..clear()
+          ..addAll(fetchedLogs);
+      }
+
+      notifyInventoryChanged();
+    } catch (_) {
+      // Keep current state if offline or restricted by RLS
+    }
+  }
+
+  Future<void> _persistEquipmentToSupabase(Equipment eq) async {
+    try {
+      if (eq.dbId == null) return;
+      await _db.from('equipment').update({
+        'status': eq.status,
+        'availability_override': eq.availabilityOverride,
+        'condition_status': eq.conditionStatus,
+        'available_stock': eq.availableStock,
+        'borrowed_stock': eq.borrowedStock,
+        'broken_stock': eq.brokenStock,
+      }).eq('id', eq.dbId!);
+    } catch (_) {}
+  }
+
+  Future<void> _persistBorrowRecordToSupabase(BorrowRecord rec) async {
+    try {
+      final recIdInt = int.tryParse(rec.id);
+      final payload = <String, dynamic>{
+        'returned_quantity': rec.returnedQuantity,
+        'pending_return_quantity': rec.pendingReturnQuantity,
+        'return_date': rec.returnDate?.toIso8601String(),
+        'return_condition': rec.returnCondition,
+        'tech_note': rec.techNote,
+        'payment_waiver_status': rec.paymentWaiverStatus,
+        'payment_note': rec.paymentNote,
+        'payment_waiver_updated_at':
+            rec.paymentWaiverUpdatedAt?.toIso8601String(),
+        'professor_confirmed_by': rec.professorConfirmedBy,
+        'waiver_status': rec.waiverStatus,
+        'lab_permitted': rec.labPermitted,
+        'status': rec.status,
+      };
+      if (recIdInt != null) {
+        await _db.from('borrow_records').update(payload).eq('id', recIdInt);
+      }
+    } catch (_) {}
+  }
+
+  Future<void> _persistNotificationAndAudit({
+    required String targetUserId,
+    String? targetRole,
+    String? targetProfessorEmail,
+    required String labName,
+    required String notifTitle,
+    required String notifMessage,
+    required String actorName,
+    required String actorRole,
+    required String actionType,
+    required String auditSummary,
+  }) async {
+    addNotification(
+      targetUserId: targetUserId,
+      targetRole: targetRole,
+      targetProfessorEmail: targetProfessorEmail,
+      labName: labName,
+      title: notifTitle,
+      message: notifMessage,
+    );
+    addAuditLog(
+      actorName: actorName,
+      actorRole: actorRole,
+      labName: labName,
+      actionType: actionType,
+      summary: auditSummary,
+    );
+
+    final labId = labIdByName[labName] ?? 1;
+    try {
+      await _db.from('notifications').insert({
+        'target_role': targetRole,
+        'lab_id': labId,
+        'title': notifTitle,
+        'message': notifMessage,
+        'is_read': false,
+        'created_at': DateTime.now().toIso8601String(),
+      });
+    } catch (_) {}
+
+    try {
+      await _db.from('audit_logs').insert({
+        'lab_id': labId,
+        'action_type': actionType,
+        'summary': auditSummary,
+        'created_at': DateTime.now().toIso8601String(),
+      });
+    } catch (_) {}
+  }
 
   _RoleThemePalette _paletteForRole(String role) {
     switch (role) {
@@ -284,6 +650,9 @@ class _DashboardScreenState extends State<DashboardScreen> {
   void _logout(BuildContext context) {
     setState(() => _showNotifBubble = false);
     currentUserNotifier.value = null;
+    try {
+      _db.auth.signOut();
+    } catch (_) {}
     Navigator.pushReplacement(
       context,
       MaterialPageRoute(builder: (_) => const LoginScreen()),
@@ -579,7 +948,7 @@ class _DashboardScreenState extends State<DashboardScreen> {
               ),
               child: SizedBox(
                 width: 460,
-                height: MediaQuery.sizeOf(context).height * 0.48,             
+                height: MediaQuery.sizeOf(context).height * 0.48,
                 child: Column(
                   children: [
                     TabBar(
@@ -690,6 +1059,7 @@ class _DashboardScreenState extends State<DashboardScreen> {
   ) {
     final makeAvailable = choice == 'Available';
     _labAvailabilityOverrideById[eq.id] = makeAvailable;
+    eq.availabilityOverride = makeAvailable;
 
     if (!makeAvailable) {
       eq.status = 'Unavailable';
@@ -698,28 +1068,43 @@ class _DashboardScreenState extends State<DashboardScreen> {
       notifyWaitlistForEquipment(eq.id, eq.availableStock);
     }
 
+    _persistEquipmentToSupabase(eq);
+
     if (labSettings.notifyOnConditionChange) {
-      addNotification(
+      _persistNotificationAndAudit(
         targetUserId: 'ALL_FACULTY_AND_STUDENTS',
         targetRole: 'Student & Faculty',
         labName: eq.labName,
-        title: makeAvailable
+        notifTitle: makeAvailable
             ? 'Equipment Marked Available'
             : 'Equipment Marked Unavailable',
-        message: makeAvailable
+        notifMessage: makeAvailable
             ? '${tech.fullName} set ${eq.name} (${eq.modelCode}) to Available.'
             : '${tech.fullName} set ${eq.name} (${eq.modelCode}) to Unavailable.',
+        actorName: tech.fullName,
+        actorRole: tech.role,
+        actionType: 'CONDITION',
+        auditSummary:
+            '${tech.fullName} set ${eq.name} (${eq.modelCode}) availability to $choice.',
+      );
+    } else {
+      _persistNotificationAndAudit(
+        targetUserId: 'ALL_FACULTY_AND_STUDENTS',
+        targetRole: 'Student & Faculty',
+        labName: eq.labName,
+        notifTitle: makeAvailable
+            ? 'Equipment Marked Available'
+            : 'Equipment Marked Unavailable',
+        notifMessage: makeAvailable
+            ? '${tech.fullName} set ${eq.name} (${eq.modelCode}) to Available.'
+            : '${tech.fullName} set ${eq.name} (${eq.modelCode}) to Unavailable.',
+        actorName: tech.fullName,
+        actorRole: tech.role,
+        actionType: 'CONDITION',
+        auditSummary:
+            '${tech.fullName} set ${eq.name} (${eq.modelCode}) availability to $choice.',
       );
     }
-
-    addAuditLog(
-      actorName: tech.fullName,
-      actorRole: tech.role,
-      labName: eq.labName,
-      actionType: 'CONDITION',
-      summary:
-          '${tech.fullName} set ${eq.name} (${eq.modelCode}) availability to $choice.',
-    );
 
     notifyInventoryChanged();
     ScaffoldMessenger.of(context).showSnackBar(
@@ -881,32 +1266,28 @@ class _DashboardScreenState extends State<DashboardScreen> {
       notifyWaitlistForEquipment(eq.id, eq.availableStock);
     }
 
+    _persistEquipmentToSupabase(eq);
+
     final countLabel = (isBroken || isNeedsCleaning) && affectedCount > 0
         ? ' ($affectedCount unit${affectedCount > 1 ? 's' : ''})'
         : '';
 
-    if (labSettings.notifyOnConditionChange) {
-      addNotification(
-        targetUserId: 'ALL_FACULTY_AND_STUDENTS',
-        targetRole: 'Student & Faculty',
-        labName: eq.labName,
-        title: isBroken
-            ? 'Broken Equipment Alert'
-            : (isNeedsCleaning ? 'Equipment Needs Cleaning' : 'Equipment Ready'),
-        message: isBroken
-            ? '${tech.fullName} marked $countLabel ${eq.name} (${eq.modelCode}) as $newCondition in ${eq.labName}.'
-            : (isNeedsCleaning
-                ? '${tech.fullName} marked $countLabel ${eq.name} (${eq.modelCode}) as $newCondition in ${eq.labName}.'
-                : '${tech.fullName} updated ${eq.name} (${eq.modelCode}) to $newCondition.'),
-      );
-    }
-
-    addAuditLog(
+    _persistNotificationAndAudit(
+      targetUserId: 'ALL_FACULTY_AND_STUDENTS',
+      targetRole: 'Student & Faculty',
+      labName: eq.labName,
+      notifTitle: isBroken
+          ? 'Broken Equipment Alert'
+          : (isNeedsCleaning ? 'Equipment Needs Cleaning' : 'Equipment Ready'),
+      notifMessage: isBroken
+          ? '${tech.fullName} marked $countLabel ${eq.name} (${eq.modelCode}) as $newCondition in ${eq.labName}.'
+          : (isNeedsCleaning
+              ? '${tech.fullName} marked $countLabel ${eq.name} (${eq.modelCode}) as $newCondition in ${eq.labName}.'
+              : '${tech.fullName} updated ${eq.name} (${eq.modelCode}) to $newCondition.'),
       actorName: tech.fullName,
       actorRole: tech.role,
-      labName: eq.labName,
       actionType: isBroken ? 'CONDITION_ALERT' : 'CONDITION',
-      summary:
+      auditSummary:
           '${tech.fullName} set ${eq.name} (${eq.modelCode})$countLabel condition to $newCondition.',
     );
 
@@ -1084,20 +1465,17 @@ class _DashboardScreenState extends State<DashboardScreen> {
     rec.labPermitted = true;
     rec.status = 'Borrowed';
 
-    addNotification(
+    _persistBorrowRecordToSupabase(rec);
+    _persistNotificationAndAudit(
       targetUserId: rec.borrowerId,
       labName: rec.labName,
-      title: 'Request Approved',
-      message:
+      notifTitle: 'Request Approved',
+      notifMessage:
           'Approved by $approverLabel for ${rec.quantity}x ${rec.equipmentName} (${rec.modelCode}) • Due ${formatShortDate(rec.dueDate)}.',
-    );
-
-    addAuditLog(
       actorName: tech.fullName,
       actorRole: tech.role,
-      labName: rec.labName,
       actionType: 'PERMIT',
-      summary:
+      auditSummary:
           'Approved by $approverLabel: ${rec.quantity}x ${rec.equipmentName} for ${rec.borrowerName} (${rec.requestMode}, Due ${formatShortDate(rec.dueDate)}).',
     );
 
@@ -1463,8 +1841,6 @@ class _DashboardScreenState extends State<DashboardScreen> {
     );
   }
 
-  /// Student modal to send payment waiver to professor OR update to "Payment Confirmed".
-  /// The "Payment Confirmed" checkbox is disabled until the professor acknowledges the waiver.
   void _openStudentPaymentWaiverModal(
     BuildContext context,
     BorrowRecord rec,
@@ -1652,42 +2028,38 @@ class _DashboardScreenState extends State<DashboardScreen> {
                         if (studentConfirmedPayment &&
                             isProfAcknowledgedOrBeyond) {
                           rec.paymentWaiverStatus = 'Student Payment Confirmed';
-                          addNotification(
+                          _persistBorrowRecordToSupabase(rec);
+                          _persistNotificationAndAudit(
                             targetUserId: 'FACULTY_MATCH',
                             targetRole: 'Faculty',
                             targetProfessorEmail: rec.professorEmail,
                             labName: rec.labName,
-                            title: 'Student Waiver: Payment Confirmed',
-                            message:
+                            notifTitle: 'Student Waiver: Payment Confirmed',
+                            notifMessage:
                                 '${student.fullName} updated waiver to "Payment Confirmed" for ${rec.equipmentName} (${rec.modelCode}). Ready for your Confirm button to send to Lab Tech.',
-                          );
-                          addAuditLog(
                             actorName: student.fullName,
                             actorRole: student.role,
-                            labName: rec.labName,
                             actionType: 'PAYMENT_WAIVER',
-                            summary:
+                            auditSummary:
                                 '${student.fullName} updated waiver to "Payment Confirmed" for ${rec.equipmentName} ("$noteText").',
                           );
                         } else {
                           if (rec.paymentWaiverStatus != 'Prof Acknowledged') {
                             rec.paymentWaiverStatus = 'Sent to Prof';
                           }
-                          addNotification(
+                          _persistBorrowRecordToSupabase(rec);
+                          _persistNotificationAndAudit(
                             targetUserId: 'FACULTY_MATCH',
                             targetRole: 'Faculty',
                             targetProfessorEmail: rec.professorEmail,
                             labName: rec.labName,
-                            title: 'Payment Waiver Sent by Student',
-                            message:
+                            notifTitle: 'Payment Waiver Sent by Student',
+                            notifMessage:
                                 '${student.fullName} sent a payment waiver for broken ${rec.equipmentName} (${rec.modelCode}): "$noteText".',
-                          );
-                          addAuditLog(
                             actorName: student.fullName,
                             actorRole: student.role,
-                            labName: rec.labName,
                             actionType: 'PAYMENT_WAIVER',
-                            summary:
+                            auditSummary:
                                 '${student.fullName} sent payment waiver to ${rec.professorName ?? "Professor"} for ${rec.equipmentName} ("$noteText").',
                           );
                         }
@@ -1725,7 +2097,6 @@ class _DashboardScreenState extends State<DashboardScreen> {
     );
   }
 
-  /// Professor acknowledges waiver ONLY (does NOT send to Lab Tech yet).
   void _acknowledgeWaiverByProfessor(
     BuildContext context,
     BorrowRecord rec,
@@ -1734,20 +2105,17 @@ class _DashboardScreenState extends State<DashboardScreen> {
     rec.paymentWaiverStatus = 'Prof Acknowledged';
     rec.paymentWaiverUpdatedAt = DateTime.now();
 
-    addNotification(
+    _persistBorrowRecordToSupabase(rec);
+    _persistNotificationAndAudit(
       targetUserId: rec.borrowerId,
       labName: rec.labName,
-      title: 'Professor Acknowledged Payment Waiver',
-      message:
+      notifTitle: 'Professor Acknowledged Payment Waiver',
+      notifMessage:
           'Prof. ${prof.fullName} acknowledged your payment waiver for ${rec.equipmentName} (not yet sent to Lab Tech). Update waiver to "Payment Confirmed" once settled.',
-    );
-
-    addAuditLog(
       actorName: prof.fullName,
       actorRole: prof.role,
-      labName: rec.labName,
       actionType: 'WAIVER_ACK',
-      summary:
+      auditSummary:
           'Prof. ${prof.fullName} acknowledged ${rec.borrowerName}\'s payment waiver for ${rec.equipmentName} (pending student "Payment Confirmed" before Lab Tech).',
     );
 
@@ -1761,7 +2129,6 @@ class _DashboardScreenState extends State<DashboardScreen> {
     );
   }
 
-  /// Professor clicks "Confirm" AFTER student sets "Payment Confirmed" -> sends waiver to Lab Tech.
   void _confirmAndSendWaiverToLabTech(
     BuildContext context,
     BorrowRecord rec,
@@ -1772,29 +2139,18 @@ class _DashboardScreenState extends State<DashboardScreen> {
     rec.paymentWaiverUpdatedAt = DateTime.now();
     rec.status = 'Pending Final Return Check';
 
-    addNotification(
+    _persistBorrowRecordToSupabase(rec);
+    _persistNotificationAndAudit(
       targetUserId: 'LAB_TECH',
       targetRole: 'Lab Technician',
       labName: rec.labName,
-      title: 'Confirmed Payment Waiver from Prof. ${prof.fullName}',
-      message:
+      notifTitle: 'Confirmed Payment Waiver from Prof. ${prof.fullName}',
+      notifMessage:
           'Prof. ${prof.fullName} confirmed ${rec.borrowerName}\'s payment waiver for ${rec.quantity}x ${rec.equipmentName} (${rec.modelCode}). Waiver ready in Lab Tech queue to update status.',
-    );
-
-    addNotification(
-      targetUserId: rec.borrowerId,
-      labName: rec.labName,
-      title: 'Waiver Confirmed & Sent to Lab Tech',
-      message:
-          'Prof. ${prof.fullName} confirmed your payment waiver for ${rec.equipmentName} and sent it to the Lab Technician.',
-    );
-
-    addAuditLog(
       actorName: prof.fullName,
       actorRole: prof.role,
-      labName: rec.labName,
       actionType: 'PAYMENT_CONFIRMED',
-      summary:
+      auditSummary:
           'Prof. ${prof.fullName} confirmed ${rec.borrowerName}\'s payment waiver for ${rec.equipmentName} and sent it to Lab Technician.',
     );
 
@@ -1808,7 +2164,6 @@ class _DashboardScreenState extends State<DashboardScreen> {
     );
   }
 
-  /// Lab Technician inspects waiver & updates status to Returned (or To be checked / Requires payment).
   void _openLabTechWaiverActionDialog(
     BuildContext context,
     BorrowRecord rec,
@@ -1967,12 +2322,17 @@ class _DashboardScreenState extends State<DashboardScreen> {
                           _finalizeReturnAfterPayment(context, rec, tech);
                         } else {
                           rec.status = nextStatus;
-                          addAuditLog(
+                          _persistBorrowRecordToSupabase(rec);
+                          _persistNotificationAndAudit(
+                            targetUserId: rec.borrowerId,
+                            labName: rec.labName,
+                            notifTitle: 'Return Status Updated: $nextStatus',
+                            notifMessage:
+                                '${tech.fullName} updated your ${rec.equipmentName} status to "$nextStatus"${note.isNotEmpty ? " • Note: $note" : ""}.',
                             actorName: tech.fullName,
                             actorRole: tech.role,
-                            labName: rec.labName,
                             actionType: 'RETURN_STATUS',
-                            summary:
+                            auditSummary:
                                 '${tech.fullName} updated ${rec.borrowerName}\'s ${rec.equipmentName} status to "$nextStatus"${note.isNotEmpty ? " • Lab Technician Note: $note" : ""}.',
                           );
                           notifyInventoryChanged();
@@ -2026,22 +2386,20 @@ class _DashboardScreenState extends State<DashboardScreen> {
         eq.status = 'Available';
         notifyWaitlistForEquipment(eq.id, eq.availableStock);
       }
+      _persistEquipmentToSupabase(eq);
     }
 
-    addNotification(
+    _persistBorrowRecordToSupabase(rec);
+    _persistNotificationAndAudit(
       targetUserId: rec.borrowerId,
       labName: rec.labName,
-      title: 'Item Marked Returned',
-      message:
+      notifTitle: 'Item Marked Returned',
+      notifMessage:
           '${tech.fullName} finalized ${rec.quantity}x ${rec.equipmentName} (${rec.modelCode}) as Returned.',
-    );
-
-    addAuditLog(
       actorName: tech.fullName,
       actorRole: tech.role,
-      labName: rec.labName,
       actionType: 'RETURN',
-      summary:
+      auditSummary:
           '${tech.fullName} marked ${rec.borrowerName}\'s ${rec.equipmentName} as "Returned" (Waiver: ${rec.paymentWaiverStatus}).',
     );
 
@@ -2383,23 +2741,22 @@ class _DashboardScreenState extends State<DashboardScreen> {
       rec.returnedQuantity =
           (rec.returnedQuantity + qtyAffected).clamp(0, rec.quantity);
       rec.pendingReturnQuantity = 0;
+      _persistEquipmentToSupabase(eq);
     }
 
+    _persistBorrowRecordToSupabase(rec);
+
     final noteLabel = 'Lab Technician Note: ${rec.techNote}';
-    addNotification(
+    _persistNotificationAndAudit(
       targetUserId: rec.borrowerId,
       labName: rec.labName,
-      title: 'Return Inspection: $actionStatus',
-      message:
+      notifTitle: 'Return Inspection: $actionStatus',
+      notifMessage:
           '${tech.fullName} inspected ${rec.quantity}x ${rec.equipmentName} (${rec.modelCode}) — Claimed: $declaredCond, Inspected: $inspectedCondition ($noteLabel).',
-    );
-
-    addAuditLog(
       actorName: tech.fullName,
       actorRole: tech.role,
-      labName: rec.labName,
       actionType: 'CONDITION_ALERT',
-      summary:
+      auditSummary:
           '${tech.fullName} set ${rec.borrowerName}\'s ${rec.equipmentName} return to "$actionStatus" (Claimed: $declaredCond, Found: $inspectedCondition) • $noteLabel.',
     );
 
@@ -2472,25 +2829,24 @@ class _DashboardScreenState extends State<DashboardScreen> {
       } else {
         eq.status = 'Unavailable';
       }
+      _persistEquipmentToSupabase(eq);
     }
 
+    _persistBorrowRecordToSupabase(rec);
+
     final noteSuffix = note.isNotEmpty ? ' • Lab Technician Note: $note' : '';
-    addNotification(
+    _persistNotificationAndAudit(
       targetUserId: rec.borrowerId,
       labName: rec.labName,
-      title: 'Return Verified: ${rec.status}',
-      message:
+      notifTitle: 'Return Verified: ${rec.status}',
+      notifMessage:
           '${tech.fullName} verified your return of $qtyToReturn x ${rec.equipmentName} as "$condition"$noteSuffix.',
-    );
-
-    addAuditLog(
       actorName: tech.fullName,
       actorRole: tech.role,
-      labName: rec.labName,
       actionType: isBroken
           ? 'CONDITION_ALERT'
           : (wasLate ? 'DELINQUENCY' : 'RETURN'),
-      summary:
+      auditSummary:
           '${tech.fullName} approved return of $qtyToReturn x ${rec.equipmentName} from ${rec.borrowerName} as "${rec.status}" ($condition${hasConditionDiscrepancy ? ", Claimed: $priorDeclared" : ""})$noteSuffix.',
     );
 
@@ -2643,7 +2999,6 @@ class _DashboardScreenState extends State<DashboardScreen> {
         }
 
         final palette = _paletteForRole(user.role);
-        final isCompactWeb = labSettings.compactWebCards;
         final labItems =
             globalEquipmentList.where((e) => e.labName == user.labName).toList();
         final equipmentTypesCount = labItems.length;
@@ -3070,7 +3425,8 @@ class _DashboardScreenState extends State<DashboardScreen> {
                         color: Colors.white,
                         child: ConstrainedBox(
                           constraints: BoxConstraints(
-                            maxWidth: (viewport.maxWidth - 28).clamp(240.0, 335.0),
+                            maxWidth:
+                                (viewport.maxWidth - 28).clamp(240.0, 335.0),
                           ),
                           child: Container(
                             padding: const EdgeInsets.all(14),
@@ -3896,7 +4252,8 @@ class _DashboardScreenState extends State<DashboardScreen> {
     final hero = _heroBanner(
       palette: palette,
       isDesktop: isDesktop,
-      badge: 'LAB TECH OPERATIONS • ${user.labName} • ${_labHoursFor(user.labName)}',
+      badge:
+          'LAB TECH OPERATIONS • ${user.labName} • ${_labHoursFor(user.labName)}',
       title: '${user.fullName} — Lab Operations Console',
       subtitle:
           'Units: $availableUnits/$totalUnits ($availableEquipmentTypesCount/$equipmentTypesCount types) • Permit: ${awaitingPermit.length} • On Hold/Check: $toBeCheckedCount • Prof Waivers: ${sentWaiversForTech.length} • Delinquent: ${delinquentRecords.length}',
@@ -3924,8 +4281,8 @@ class _DashboardScreenState extends State<DashboardScreen> {
                 horizontal: isDesktop ? 15 : 12, vertical: isDesktop ? 11 : 8),
           ),
           icon: const Icon(Icons.people_alt_outlined, size: 16),
-          label:
-              Text('Members', style: TextStyle(fontSize: isDesktop ? 13 : 12.5)),
+          label: Text('Members',
+              style: TextStyle(fontSize: isDesktop ? 13 : 12.5)),
         ),
       ],
     );

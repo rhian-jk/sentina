@@ -11,8 +11,11 @@ class LoginScreen extends StatefulWidget {
 }
 
 class _LoginScreenState extends State<LoginScreen> {
+  final SupabaseClient _db = Supabase.instance.client;
+
   bool _isSignUp = false;
   bool _obscureAuth = true;
+  bool _isSubmitting = false;
 
   String _selectedRole = 'Student';
   String _selectedLab = 'Medical Lab';
@@ -60,36 +63,95 @@ class _LoginScreenState extends State<LoginScreen> {
     }
   }
 
-  // Maps valid keywords/program codes to each Laboratory
   static const Map<String, List<String>> _labProgramKeywords = {
     'Medical Lab': [
-      'med', 'nursing', 'bsn', 'sn', 'pharma', 'pharmacy', 'bsph', 'medtech',
-      'medical technology', 'bsmt', 'bio', 'biology', 'bsbio', 'pt',
-      'physical therapy', 'ot', 'occupational therapy', 'radtech',
-      'radiologic', 'dentistry', 'dmd', 'midwifery', 'psych', 'psychology',
-      'public health', 'nutrition', 'dietetics', 'health', 'clinical', 'rt', 'mt', 'ph',
+      'med',
+      'nursing',
+      'bsn',
+      'sn',
+      'pharma',
+      'pharmacy',
+      'bsph',
+      'medtech',
+      'medical technology',
+      'bsmt',
+      'bio',
+      'biology',
+      'bsbio',
+      'pt',
+      'physical therapy',
+      'ot',
+      'occupational therapy',
+      'radtech',
+      'radiologic',
+      'dentistry',
+      'dmd',
+      'midwifery',
+      'psych',
+      'psychology',
+      'public health',
+      'nutrition',
+      'dietetics',
+      'health',
+      'clinical',
+      'rt',
+      'mt',
+      'ph',
     ],
     'Computer Lab': [
-      'cs', 'bscs', 'computer science', 'it', 'bsit', 'information technology',
-      'is', 'bsis', 'information systems', 'cpe', 'bscpe', 'computer engineering',
-      'mma', 'bma', 'multimedia', 'emc', 'game', 'data science', 'cyber',
-      'software', 'computing', 'ict', 'act', 'lis', 
+      'cs',
+      'bscs',
+      'computer science',
+      'it',
+      'bsit',
+      'information technology',
+      'is',
+      'bsis',
+      'information systems',
+      'cpe',
+      'bscpe',
+      'computer engineering',
+      'mma',
+      'bma',
+      'multimedia',
+      'emc',
+      'game',
+      'data science',
+      'cyber',
+      'software',
+      'computing',
+      'ict',
+      'act',
+      'lis',
     ],
     'Culinary Lab': [
-      'culinary', 'hm', 'bshm', 'hospitality', 'hrm', 'bshrm', 'tm', 'bstm',
-      'tourism', 'fb', 'food', 'baking', 'pastry', 'chef', 'kitchen',
-      'hotel', 'restaurant', 'cruiseline',
+      'culinary',
+      'hm',
+      'bshm',
+      'hospitality',
+      'hrm',
+      'bshrm',
+      'tm',
+      'bstm',
+      'tourism',
+      'fb',
+      'food',
+      'baking',
+      'pastry',
+      'chef',
+      'kitchen',
+      'hotel',
+      'restaurant',
+      'cruiseline',
     ],
   };
 
-  // Checks if a Student's Course & Section matches the selected Laboratory
   bool _isCourseAlignedWithLab(String courseAndSection, String lab) {
     final normalized = courseAndSection.toLowerCase().trim();
     if (normalized.isEmpty) return false;
 
     final keywords = _labProgramKeywords[lab] ?? [];
     for (final kw in keywords) {
-      // Match whole word/prefix (e.g., "BSCS 3A", "CS-201", "Nursing 1B")
       final pattern = RegExp('(^|[^a-z])${RegExp.escape(kw)}([^a-z]|\$)');
       if (pattern.hasMatch(normalized)) {
         return true;
@@ -98,15 +160,66 @@ class _LoginScreenState extends State<LoginScreen> {
     return false;
   }
 
-  // Checks if a Faculty member's Department matches the selected Laboratory
   bool _isFacultyDeptAlignedWithLab(String department, String lab) {
-    if (department == 'General Sciences') return true; // Allowed across labs
+    if (department == 'General Sciences') return true;
     const mapping = {
       'Medical Sciences Department': 'Medical Lab',
       'Computing & Information Sciences': 'Computer Lab',
       'Hospitality & Culinary Arts': 'Culinary Lab',
     };
     return mapping[department] == lab;
+  }
+
+  AppUser _appUserFromDbRow(Map<String, dynamic> row) {
+    final labId = row['lab_id'] as int?;
+    final labName = (row['lab_name'] as String?)?.trim() ??
+        labNameById[labId] ??
+        'Medical Lab';
+    return AppUser(
+      userId: ((row['user_code'] ?? row['user_id'] ?? row['id'] ?? '')
+              .toString())
+          .trim(),
+      fullName: ((row['full_name'] ?? '').toString()).trim(),
+      email: ((row['email'] ?? '').toString()).trim(),
+      password: row['password'] as String?,
+      role: ((row['role'] ?? 'Student').toString()).trim(),
+      labName: labName,
+      department: row['department'] as String?,
+      securityPin: row['security_pin'] as String?,
+    );
+  }
+
+  Future<void> _syncUsersFromSupabase() async {
+    try {
+      await syncLabsAndEquipmentFromSupabase(_db);
+      final rows = await _db.from('users').select('*');
+      if (rows is List) {
+        final fetched = <AppUser>[];
+        for (final r in rows) {
+          if (r is Map<String, dynamic>) {
+            final u = _appUserFromDbRow(r);
+            if (u.email.isNotEmpty || u.userId.isNotEmpty) {
+              fetched.add(u);
+            }
+          }
+        }
+        if (fetched.isNotEmpty && mounted) {
+          setState(() {
+            registeredUsers
+              ..clear()
+              ..addAll(fetched);
+          });
+        }
+      }
+    } catch (_) {
+      // Keep local cache if offline or RLS restricts reading users
+    }
+  }
+
+  @override
+  void initState() {
+    super.initState();
+    _syncUsersFromSupabase();
   }
 
   void _applyAutofillSuggestion(AppUser account) {
@@ -131,7 +244,9 @@ class _LoginScreenState extends State<LoginScreen> {
     _errorText = null;
   }
 
-  void _submitSignUp() {
+  Future<void> _submitSignUp() async {
+    if (_isSubmitting) return;
+
     final fullName = _fullNameController.text.trim();
     final userId = _userIdController.text.trim();
     final email = _emailController.text.trim();
@@ -151,7 +266,6 @@ class _LoginScreenState extends State<LoginScreen> {
       return;
     }
 
-    // --- ADDED: Course/Department vs. Laboratory Alignment Check ---
     if (_selectedRole == 'Student') {
       if (dept == null || dept.isEmpty) {
         setState(() => _errorText = 'Please enter your Course & Section.');
@@ -163,13 +277,13 @@ class _LoginScreenState extends State<LoginScreen> {
         return;
       }
     } else if (_selectedRole == 'Faculty') {
-      if (!_isFacultyDeptAlignedWithLab(_selectedFacultyDepartment, _selectedLab)) {
+      if (!_isFacultyDeptAlignedWithLab(
+          _selectedFacultyDepartment, _selectedLab)) {
         setState(() => _errorText =
             '$_selectedFacultyDepartment does not align with $_selectedLab.');
         return;
       }
     }
-    // ---------------------------------------------------------------
 
     if (_usesPin) {
       if (!RegExp(r'^\d{4}$').hasMatch(pin)) {
@@ -184,51 +298,128 @@ class _LoginScreenState extends State<LoginScreen> {
       }
     }
 
-    final duplicate = registeredUsers.any((u) =>
-        u.userId.toLowerCase() == userId.toLowerCase() ||
-        u.email.toLowerCase() == email.toLowerCase());
+    setState(() {
+      _isSubmitting = true;
+      _errorText = null;
+    });
 
-    if (duplicate) {
-      setState(() =>
-          _errorText = 'An account with this ID or email already exists.');
-      return;
+    try {
+      await syncLabsAndEquipmentFromSupabase(_db);
+      final labId = labIdByName[_selectedLab] ?? 1;
+
+      final existingByCode = await _db
+          .from('users')
+          .select('id')
+          .ilike('user_code', userId)
+          .maybeSingle();
+      final existingByEmail = await _db
+          .from('users')
+          .select('id')
+          .ilike('email', email)
+          .maybeSingle();
+
+      final duplicateLocal = registeredUsers.any((u) =>
+          u.userId.toLowerCase() == userId.toLowerCase() ||
+          u.email.toLowerCase() == email.toLowerCase());
+
+      if (existingByCode != null || existingByEmail != null || duplicateLocal) {
+        setState(() {
+          _errorText = 'An account with this ID or email already exists.';
+          _isSubmitting = false;
+        });
+        return;
+      }
+
+      if (!_usesPin && password.length >= 6) {
+        try {
+          await _db.auth.signUp(
+            email: email,
+            password: password,
+            data: {
+              'full_name': fullName,
+              'user_code': userId,
+              'role': _selectedRole,
+              'lab_id': labId,
+            },
+          );
+        } catch (_) {
+          // Continue saving profile to public.users table if Auth signup is disabled/rate-limited
+        }
+      }
+
+      final payload = <String, dynamic>{
+        'user_code': userId,
+        'full_name': fullName,
+        'email': email,
+        'role': _selectedRole,
+        'lab_id': labId,
+        'department': (dept == null || dept.isEmpty) ? null : dept,
+        'password': _usesPin ? null : password,
+        'security_pin': _usesPin ? pin : null,
+      };
+
+      final insertedRow =
+          await _db.from('users').insert(payload).select().maybeSingle();
+
+      final newUser = insertedRow != null
+          ? _appUserFromDbRow(insertedRow)
+          : AppUser(
+              userId: userId,
+              fullName: fullName,
+              email: email,
+              password: _usesPin ? null : password,
+              role: _selectedRole,
+              labName: _selectedLab,
+              department: (dept == null || dept.isEmpty) ? null : dept,
+              securityPin: _usesPin ? pin : null,
+            );
+
+      registeredUsers.removeWhere((u) =>
+          u.email.toLowerCase() == newUser.email.toLowerCase() ||
+          u.userId.toLowerCase() == newUser.userId.toLowerCase());
+      registeredUsers.add(newUser);
+      currentUserNotifier.value = newUser;
+
+      try {
+        await _db.from('audit_logs').insert({
+          'lab_id': labId,
+          'action_type': 'SIGNUP',
+          'summary':
+              '${newUser.fullName} (${newUser.role}) registered in ${newUser.labName}.',
+        });
+      } catch (_) {}
+
+      addAuditLog(
+        actorName: newUser.fullName,
+        actorRole: newUser.role,
+        labName: newUser.labName,
+        actionType: 'SIGNUP',
+        summary:
+            '${newUser.fullName} (${newUser.role}) registered in ${newUser.labName}.',
+      );
+
+      if (!mounted) return;
+      Navigator.pushReplacement(
+        context,
+        MaterialPageRoute(builder: (_) => const DashboardScreen()),
+      );
+    } catch (e) {
+      if (!mounted) return;
+      setState(() {
+        _errorText = 'Could not create account: $e';
+        _isSubmitting = false;
+      });
     }
-
-    final newUser = AppUser(
-      userId: userId,
-      fullName: fullName,
-      email: email,
-      password: _usesPin ? null : password,
-      role: _selectedRole,
-      labName: _selectedLab,
-      department: (dept == null || dept.isEmpty) ? null : dept,
-      securityPin: _usesPin ? pin : null,
-    );
-
-    registeredUsers.add(newUser);
-    currentUserNotifier.value = newUser;
-
-    addAuditLog(
-      actorName: newUser.fullName,
-      actorRole: newUser.role,
-      labName: newUser.labName,
-      actionType: 'SIGNUP',
-      summary:
-          '${newUser.fullName} (${newUser.role}) registered in ${newUser.labName}.',
-    );
-
-    Navigator.pushReplacement(
-      context,
-      MaterialPageRoute(builder: (_) => const DashboardScreen()),
-    );
   }
 
-  void _submitLogin() {
-    final email = _emailController.text.trim();
+  Future<void> _submitLogin() async {
+    if (_isSubmitting) return;
+
+    final emailOrId = _emailController.text.trim();
     final password = _passwordController.text.trim();
     final pin = _pinController.text.trim();
 
-    if (email.isEmpty) {
+    if (emailOrId.isEmpty) {
       setState(() => _errorText = 'Please enter your email or ID.');
       return;
     }
@@ -245,35 +436,101 @@ class _LoginScreenState extends State<LoginScreen> {
       }
     }
 
-    final matched = registeredUsers.cast<AppUser?>().firstWhere(
-      (u) {
-        if (u == null) return false;
-        if (u.role != _selectedRole || u.labName != _selectedLab) return false;
-        final idOrEmailMatches =
-            u.email.toLowerCase() == email.toLowerCase() ||
-                u.userId.toLowerCase() == email.toLowerCase();
-        if (!idOrEmailMatches) return false;
-        if (_usesPin) {
-          return u.securityPin == pin;
+    setState(() {
+      _isSubmitting = true;
+      _errorText = null;
+    });
+
+    try {
+      await syncLabsAndEquipmentFromSupabase(_db);
+      final expectedLabId = labIdByName[_selectedLab];
+
+      Map<String, dynamic>? row;
+      if (emailOrId.contains('@')) {
+        row = await _db
+            .from('users')
+            .select('*')
+            .ilike('email', emailOrId)
+            .maybeSingle();
+      } else {
+        row = await _db
+            .from('users')
+            .select('*')
+            .ilike('user_code', emailOrId)
+            .maybeSingle();
+      }
+
+      AppUser? matched;
+      if (row != null) {
+        final candidate = _appUserFromDbRow(row);
+        final rowLabId = row['lab_id'] as int?;
+        final roleMatches = candidate.role == _selectedRole;
+        final labMatches = candidate.labName == _selectedLab ||
+            (expectedLabId != null && rowLabId == expectedLabId);
+        final credMatches = _usesPin
+            ? candidate.securityPin == pin
+            : (candidate.password == null ||
+                candidate.password!.isEmpty ||
+                candidate.password == password);
+
+        if (roleMatches && labMatches && credMatches) {
+          matched = candidate;
         }
-        return u.password == password;
-      },
-      orElse: () => null,
-    );
+      }
 
-    if (matched == null) {
-      setState(() => _errorText =
-          'Account not found or credentials do not match selected role and lab.');
-      return;
+      if (matched == null) {
+        matched = registeredUsers.cast<AppUser?>().firstWhere(
+          (u) {
+            if (u == null) return false;
+            if (u.role != _selectedRole || u.labName != _selectedLab) {
+              return false;
+            }
+            final idOrEmailMatches =
+                u.email.toLowerCase() == emailOrId.toLowerCase() ||
+                    u.userId.toLowerCase() == emailOrId.toLowerCase();
+            if (!idOrEmailMatches) return false;
+            if (_usesPin) {
+              return u.securityPin == pin;
+            }
+            return u.password == password;
+          },
+          orElse: () => null,
+        );
+      }
+
+      if (matched == null) {
+        setState(() {
+          _errorText =
+              'Account not found or credentials do not match selected role and lab.';
+          _isSubmitting = false;
+        });
+        return;
+      }
+
+      if (!_usesPin && matched.email.contains('@') && password.isNotEmpty) {
+        try {
+          await _db.auth.signInWithPassword(
+            email: matched.email,
+            password: password,
+          );
+        } catch (_) {
+          // Allow login if user is authenticated via public.users record
+        }
+      }
+
+      currentUserNotifier.value = matched;
+      if (!mounted) return;
+      Navigator.pushReplacement(
+        context,
+        MaterialPageRoute(builder: (_) => const DashboardScreen()),
+      );
+    } catch (e) {
+      if (!mounted) return;
+      setState(() {
+        _errorText = 'Sign-in error: $e';
+        _isSubmitting = false;
+      });
     }
-
-    currentUserNotifier.value = matched;
-    final future=Supabase.instance.client
-    .auth.signInWithPassword(password: password, email: email);
-    Navigator.pushReplacement(
-      context,
-      MaterialPageRoute(builder: (_) => const DashboardScreen()),
-    );
   }
 
   @override
@@ -620,6 +877,7 @@ class _LoginScreenState extends State<LoginScreen> {
                         _selectedLab = val;
                         _errorText = null;
                       });
+                      _syncUsersFromSupabase();
                     }
                   },
                 ),
@@ -775,7 +1033,9 @@ class _LoginScreenState extends State<LoginScreen> {
           ],
           const SizedBox(height: 16),
           ElevatedButton(
-            onPressed: _isSignUp ? _submitSignUp : _submitLogin,
+            onPressed: _isSubmitting
+                ? null
+                : (_isSignUp ? _submitSignUp : _submitLogin),
             style: ElevatedButton.styleFrom(
               backgroundColor: const Color(0xFFBE185D),
               foregroundColor: Colors.white,
@@ -783,19 +1043,31 @@ class _LoginScreenState extends State<LoginScreen> {
               shape: RoundedRectangleBorder(
                   borderRadius: BorderRadius.circular(12)),
             ),
-            child: Text(
-              _isSignUp ? 'Create Account' : 'Sign In',
-              style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 14),
-            ),
+            child: _isSubmitting
+                ? const SizedBox(
+                    height: 18,
+                    width: 18,
+                    child: CircularProgressIndicator(
+                      strokeWidth: 2,
+                      color: Colors.white,
+                    ),
+                  )
+                : Text(
+                    _isSignUp ? 'Create Account' : 'Sign In',
+                    style: const TextStyle(
+                        fontWeight: FontWeight.bold, fontSize: 14),
+                  ),
           ),
           const SizedBox(height: 8),
           TextButton(
-            onPressed: () {
-              setState(() {
-                _isSignUp = !_isSignUp;
-                _clearFields();
-              });
-            },
+            onPressed: _isSubmitting
+                ? null
+                : () {
+                    setState(() {
+                      _isSignUp = !_isSignUp;
+                      _clearFields();
+                    });
+                  },
             child: Text(
               _isSignUp
                   ? 'Already have an account? Sign in'
