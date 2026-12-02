@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 import '../models/equipment.dart';
@@ -228,9 +230,13 @@ class DashboardScreen extends StatefulWidget {
   State<DashboardScreen> createState() => _DashboardScreenState();
 }
 
-class _DashboardScreenState extends State<DashboardScreen> {
+class _DashboardScreenState extends State<DashboardScreen>
+    with WidgetsBindingObserver {
   final SupabaseClient _db = Supabase.instance.client;
   RealtimeChannel? _realtimeChannel;
+  Timer? _pollingTimer;
+  bool _isRefreshing = false;
+  bool _pendingRefresh = false;
 
   bool _showNotifBubble = false;
   String _techFilterTab = 'All';
@@ -253,194 +259,253 @@ class _DashboardScreenState extends State<DashboardScreen> {
   @override
   void initState() {
     super.initState();
+    WidgetsBinding.instance.addObserver(this);
     _refreshFromSupabase();
     _subscribeToRealtime();
+    _startFallbackPolling();
   }
 
   @override
   void dispose() {
+    WidgetsBinding.instance.removeObserver(this);
+    _pollingTimer?.cancel();
     if (_realtimeChannel != null) {
       _db.removeChannel(_realtimeChannel!);
+      _realtimeChannel = null;
     }
     super.dispose();
   }
 
+  @override
+  void didChangeAppLifecycleState(AppLifecycleState state) {
+    if (state == AppLifecycleState.resumed) {
+      _refreshFromSupabase();
+    }
+  }
+
+  void _startFallbackPolling() {
+    _pollingTimer?.cancel();
+    _pollingTimer = Timer.periodic(const Duration(seconds: 4), (_) {
+      if (mounted) {
+        _refreshFromSupabase();
+      }
+    });
+  }
+
   void _subscribeToRealtime() {
     try {
+      if (_realtimeChannel != null) {
+        _db.removeChannel(_realtimeChannel!);
+      }
+
       _realtimeChannel = _db
-          .channel('sentina-live-dashboard')
+          .channel(
+              'sentina-live-dashboard-${DateTime.now().millisecondsSinceEpoch}')
           .onPostgresChanges(
             event: PostgresChangeEvent.all,
             schema: 'public',
             table: 'equipment',
-            callback: (_) => _refreshFromSupabase(),
+            callback: (_) {
+              if (mounted) _refreshFromSupabase();
+            },
           )
           .onPostgresChanges(
             event: PostgresChangeEvent.all,
             schema: 'public',
             table: 'borrow_records',
-            callback: (_) => _refreshFromSupabase(),
+            callback: (_) {
+              if (mounted) _refreshFromSupabase();
+            },
           )
           .onPostgresChanges(
             event: PostgresChangeEvent.all,
             schema: 'public',
             table: 'notifications',
-            callback: (_) => _refreshFromSupabase(),
+            callback: (_) {
+              if (mounted) _refreshFromSupabase();
+            },
           )
           .onPostgresChanges(
             event: PostgresChangeEvent.all,
             schema: 'public',
             table: 'audit_logs',
-            callback: (_) => _refreshFromSupabase(),
+            callback: (_) {
+              if (mounted) _refreshFromSupabase();
+            },
           )
           .onPostgresChanges(
             event: PostgresChangeEvent.all,
             schema: 'public',
             table: 'users',
-            callback: (_) => _refreshFromSupabase(),
+            callback: (_) {
+              if (mounted) _refreshFromSupabase();
+            },
           )
-          .subscribe();
-    } catch (_) {}
+          .subscribe((status, [error]) {
+            if (error != null) {
+              debugPrint('Realtime subscription error: $error');
+            } else {
+              debugPrint('Realtime channel status: $status');
+            }
+          });
+    } catch (e) {
+      debugPrint('Failed to subscribe to realtime: $e');
+    }
   }
 
   Future<void> _refreshFromSupabase() async {
-  try {
-    await syncLabsAndEquipmentFromSupabase(_db);
+    if (!mounted) return;
+    if (_isRefreshing) {
+      _pendingRefresh = true;
+      return;
+    }
 
-    final Map<int, Map<String, dynamic>> usersByDbId = {};
-    final List<dynamic> userRows = await _db.from('users').select('*');
-    final fetchedUsers = <AppUser>[];
+    _isRefreshing = true;
+    try {
+      await syncLabsAndEquipmentFromSupabase(_db);
 
-    for (final r in userRows) {
-      if (r is Map<String, dynamic>) {
-        final dbId = _parseInt(r['id']);
-        if (dbId != null) usersByDbId[dbId] = r;
+      final Map<int, Map<String, dynamic>> usersByDbId = {};
+      final List<dynamic> userRows = await _db.from('users').select('*');
+      final fetchedUsers = <AppUser>[];
 
-        final code =
-            ((r['user_code'] ?? r['user_id'] ?? r['id'] ?? '').toString())
-                .trim();
-        final labId = _parseInt(r['lab_id']);
-        final labName = ((r['lab_name'] as String?) ?? '').trim().isNotEmpty
-            ? (r['lab_name'] as String).trim()
-            : (labNameById[labId] ?? 'Medical Lab');
-        final email = ((r['email'] ?? '').toString()).trim();
-        if (email.isNotEmpty || code.isNotEmpty) {
-          fetchedUsers.add(AppUser(
-            userId: code,
-            fullName: ((r['full_name'] ?? '').toString()).trim(),
-            email: email,
-            password: r['password']?.toString(),
-            role: ((r['role'] ?? 'Student').toString()).trim(),
-            labName: labName,
-            department: r['department']?.toString(),
-            securityPin: r['security_pin']?.toString(),
-          ));
+      for (final r in userRows) {
+        if (r is Map<String, dynamic>) {
+          final dbId = _parseInt(r['id']);
+          if (dbId != null) usersByDbId[dbId] = r;
+
+          final code =
+              ((r['user_code'] ?? r['user_id'] ?? r['id'] ?? '').toString())
+                  .trim();
+          final labId = _parseInt(r['lab_id']);
+          final labName = ((r['lab_name'] as String?) ?? '').trim().isNotEmpty
+              ? (r['lab_name'] as String).trim()
+              : (labNameById[labId] ?? 'Medical Lab');
+          final email = ((r['email'] ?? '').toString()).trim();
+          if (email.isNotEmpty || code.isNotEmpty) {
+            fetchedUsers.add(AppUser(
+              userId: code,
+              fullName: ((r['full_name'] ?? '').toString()).trim(),
+              email: email,
+              password: r['password']?.toString(),
+              role: ((r['role'] ?? 'Student').toString()).trim(),
+              labName: labName,
+              department: r['department']?.toString(),
+              securityPin: r['security_pin']?.toString(),
+            ));
+          }
         }
       }
-    }
-    if (fetchedUsers.isNotEmpty) {
-      registeredUsers
+      if (fetchedUsers.isNotEmpty) {
+        registeredUsers
+          ..clear()
+          ..addAll(fetchedUsers);
+      }
+
+      final Map<int, Equipment> eqByDbId = {};
+      for (final eq in globalEquipmentList) {
+        if (eq.dbId != null) eqByDbId[eq.dbId!] = eq;
+      }
+
+      final List<dynamic> borrowRows =
+          await _db.from('borrow_records').select('*');
+      final fetchedBorrows = <BorrowRecord>[];
+      for (final r in borrowRows) {
+        if (r is! Map<String, dynamic>) continue;
+        final borrowerDbId = _parseInt(r['borrower_id']);
+        final borrowerRow =
+            borrowerDbId != null ? usersByDbId[borrowerDbId] : null;
+
+        final profDbId = _parseInt(r['professor_id']);
+        final profRow = profDbId != null ? usersByDbId[profDbId] : null;
+
+        final eqDbIdInt = _parseInt(r['equipment_id']);
+        final eqObj = eqDbIdInt != null ? eqByDbId[eqDbIdInt] : null;
+
+        final labId = _parseInt(r['lab_id']);
+        final labName =
+            labNameById[labId] ?? eqObj?.labName ?? 'Medical Lab';
+
+        final qty = _parseInt(r['quantity']) ?? 1;
+        final returnedQty = _parseInt(r['returned_quantity']) ?? 0;
+        final pendingReturnQty = _parseInt(r['pending_return_quantity']) ?? 0;
+
+        fetchedBorrows.add(BorrowRecord(
+          id: (r['id'] ?? '').toString(),
+          borrowerName: ((r['borrower_name'] ??
+                      borrowerRow?['full_name'] ??
+                      'Borrower')
+                  .toString())
+              .trim(),
+          borrowerId: ((r['borrower_code'] ??
+                      borrowerRow?['user_code'] ??
+                      r['borrower_id'] ??
+                      '')
+                  .toString())
+              .trim(),
+          borrowerRole: ((r['borrower_role'] ??
+                      borrowerRow?['role'] ??
+                      'Student')
+                  .toString())
+              .trim(),
+          labName: labName,
+          professorName:
+              (r['professor_name'] ?? profRow?['full_name'])?.toString(),
+          professorEmail:
+              (r['professor_email'] ?? profRow?['email'])?.toString(),
+          department: ((r['department'] ??
+                      borrowerRow?['department'] ??
+                      'General')
+                  .toString())
+              .trim(),
+          equipmentId: eqObj?.id ?? (eqDbIdInt?.toString() ?? ''),
+          equipmentName:
+              ((r['equipment_name'] ?? eqObj?.name ?? 'Equipment').toString())
+                  .trim(),
+          modelCode:
+              ((r['model_code'] ?? eqObj?.modelCode ?? '').toString()).trim(),
+          quantity: qty,
+          returnedQuantity: returnedQty,
+          pendingReturnQuantity: pendingReturnQty,
+          borrowDate: _parseDate(r['borrow_date'] ?? r['created_at']),
+          dueDate:
+              _parseDate(r['due_date'] ?? r['borrow_date'] ?? r['created_at']),
+          returnDate:
+              r['return_date'] != null ? _parseDate(r['return_date']) : null,
+          returnCondition: r['return_condition']?.toString(),
+          techNote: r['tech_note']?.toString(),
+          paymentWaiverStatus:
+              (r['payment_waiver_status'] ?? 'None').toString(),
+          paymentNote: r['payment_note']?.toString(),
+          paymentWaiverUpdatedAt: r['payment_waiver_updated_at'] != null
+              ? _parseDate(r['payment_waiver_updated_at'])
+              : null,
+          professorConfirmedBy: r['professor_confirmed_by']?.toString(),
+          purpose: (r['purpose'] ?? '').toString(),
+          requestMode: (r['request_mode'] ?? 'Urgent').toString(),
+          waiverStatus: (r['waiver_status'] ?? 'Not Required').toString(),
+          labPermitted: (r['lab_permitted'] as bool?) ?? false,
+          status: (r['status'] ?? 'Pending').toString(),
+        ));
+      }
+
+      globalBorrowHistory
         ..clear()
-        ..addAll(fetchedUsers);
+        ..addAll(fetchedBorrows);
+
+      if (mounted) {
+        setState(() {});
+      }
+      notifyInventoryChanged();
+    } catch (e) {
+      debugPrint('Error refreshing from Supabase: $e');
+    } finally {
+      _isRefreshing = false;
+      if (_pendingRefresh && mounted) {
+        _pendingRefresh = false;
+        _refreshFromSupabase();
+      }
     }
-
-    final Map<int, Equipment> eqByDbId = {};
-    for (final eq in globalEquipmentList) {
-      if (eq.dbId != null) eqByDbId[eq.dbId!] = eq;
-    }
-
-    final List<dynamic> borrowRows =
-        await _db.from('borrow_records').select('*');
-    final fetchedBorrows = <BorrowRecord>[];
-    for (final r in borrowRows) {
-      if (r is! Map<String, dynamic>) continue;
-      final borrowerDbId = _parseInt(r['borrower_id']);
-      final borrowerRow =
-          borrowerDbId != null ? usersByDbId[borrowerDbId] : null;
-
-      final profDbId = _parseInt(r['professor_id']);
-      final profRow = profDbId != null ? usersByDbId[profDbId] : null;
-
-      final eqDbIdInt = _parseInt(r['equipment_id']);
-      final eqObj = eqDbIdInt != null ? eqByDbId[eqDbIdInt] : null;
-
-      final labId = _parseInt(r['lab_id']);
-      final labName =
-          labNameById[labId] ?? eqObj?.labName ?? 'Medical Lab';
-
-      final qty = _parseInt(r['quantity']) ?? 1;
-      final returnedQty = _parseInt(r['returned_quantity']) ?? 0;
-      final pendingReturnQty = _parseInt(r['pending_return_quantity']) ?? 0;
-
-      fetchedBorrows.add(BorrowRecord(
-        id: (r['id'] ?? '').toString(),
-        borrowerName: ((r['borrower_name'] ??
-                    borrowerRow?['full_name'] ??
-                    'Borrower')
-                .toString())
-            .trim(),
-        borrowerId: ((r['borrower_code'] ??
-                    borrowerRow?['user_code'] ??
-                    r['borrower_id'] ??
-                    '')
-                .toString())
-            .trim(),
-        borrowerRole: ((r['borrower_role'] ??
-                    borrowerRow?['role'] ??
-                    'Student')
-                .toString())
-            .trim(),
-        labName: labName,
-        professorName:
-            (r['professor_name'] ?? profRow?['full_name'])?.toString(),
-        professorEmail:
-            (r['professor_email'] ?? profRow?['email'])?.toString(),
-        department: ((r['department'] ??
-                    borrowerRow?['department'] ??
-                    'General')
-                .toString())
-            .trim(),
-        equipmentId: eqObj?.id ?? (eqDbIdInt?.toString() ?? ''),
-        equipmentName:
-            ((r['equipment_name'] ?? eqObj?.name ?? 'Equipment').toString())
-                .trim(),
-        modelCode:
-            ((r['model_code'] ?? eqObj?.modelCode ?? '').toString()).trim(),
-        quantity: qty,
-        returnedQuantity: returnedQty,
-        pendingReturnQuantity: pendingReturnQty,
-        borrowDate: _parseDate(r['borrow_date'] ?? r['created_at']),
-        dueDate:
-            _parseDate(r['due_date'] ?? r['borrow_date'] ?? r['created_at']),
-        returnDate:
-            r['return_date'] != null ? _parseDate(r['return_date']) : null,
-        returnCondition: r['return_condition']?.toString(),
-        techNote: r['tech_note']?.toString(),
-        paymentWaiverStatus:
-            (r['payment_waiver_status'] ?? 'None').toString(),
-        paymentNote: r['payment_note']?.toString(),
-        paymentWaiverUpdatedAt: r['payment_waiver_updated_at'] != null
-            ? _parseDate(r['payment_waiver_updated_at'])
-            : null,
-        professorConfirmedBy: r['professor_confirmed_by']?.toString(),
-        purpose: (r['purpose'] ?? '').toString(),
-        requestMode: (r['request_mode'] ?? 'Urgent').toString(),
-        waiverStatus: (r['waiver_status'] ?? 'Not Required').toString(),
-        labPermitted: (r['lab_permitted'] as bool?) ?? false,
-        status: (r['status'] ?? 'Pending').toString(),
-      ));
-    }
-
-    globalBorrowHistory
-      ..clear()
-      ..addAll(fetchedBorrows);
-
-    if (mounted) {
-      setState(() {});
-    }
-    notifyInventoryChanged();
-  } catch (_) {}
-}
+  }
 
   Future<void> _persistEquipmentToSupabase(Equipment eq) async {
     try {
