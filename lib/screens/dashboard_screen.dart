@@ -214,6 +214,7 @@ Widget _buildBadgePill(String text, Color color) {
       text,
       maxLines: 1,
       overflow: TextOverflow.ellipsis,
+      softWrap: false,
       style: TextStyle(
         fontSize: 11.5,
         fontWeight: FontWeight.w700,
@@ -3072,52 +3073,61 @@ class _DashboardScreenState extends State<DashboardScreen>
                   crossAxisAlignment: WrapCrossAlignment.center,
                   runSpacing: 8,
                   children: [
-                    Row(
-                      mainAxisSize: MainAxisSize.min,
-                      children: [
-                        Container(
-                          padding: EdgeInsets.all(isDesktop ? 9 : 7),
-                          decoration: BoxDecoration(
-                            gradient: LinearGradient(
-                              colors: [palette.primary, palette.secondary],
+                    ConstrainedBox(
+                      constraints: BoxConstraints(
+                        maxWidth: isDesktop
+                            ? (viewport.maxWidth * 0.45)
+                            : viewport.maxWidth - 24,
+                      ),
+                      child: Row(
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          Container(
+                            padding: EdgeInsets.all(isDesktop ? 9 : 7),
+                            decoration: BoxDecoration(
+                              gradient: LinearGradient(
+                                colors: [palette.primary, palette.secondary],
+                              ),
+                              borderRadius: BorderRadius.circular(11),
                             ),
-                            borderRadius: BorderRadius.circular(11),
+                            child: Icon(Icons.science,
+                                color: Colors.white,
+                                size: isDesktop ? 20 : 18),
                           ),
-                          child: Icon(Icons.science,
-                              color: Colors.white, size: isDesktop ? 20 : 18),
-                        ),
-                        const SizedBox(width: 10),
-                        Flexible(
-                          child: Column(
-                            crossAxisAlignment: CrossAxisAlignment.start,
-                            children: [
-                              Wrap(
-                                spacing: 6,
-                                runSpacing: 4,
-                                crossAxisAlignment: WrapCrossAlignment.center,
-                                children: [
-                                  Text(
-                                    'SENTINA',
-                                    style: TextStyle(
-                                        fontSize: isDesktop ? 17.5 : 15.5,
-                                        fontWeight: FontWeight.w800),
-                                  ),
-                                  _buildBadgePill(
-                                      user.role.toUpperCase(), palette.primary),
-                                ],
-                              ),
-                              Text(
-                                '${user.labName} • ${palette.label}',
-                                maxLines: 1,
-                                overflow: TextOverflow.ellipsis,
-                                style: TextStyle(
-                                    fontSize: isDesktop ? 12.5 : 11.5,
-                                    color: Colors.grey.shade600),
-                              ),
-                            ],
+                          const SizedBox(width: 10),
+                          Flexible(
+                            child: Column(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: [
+                                Wrap(
+                                  spacing: 6,
+                                  runSpacing: 4,
+                                  crossAxisAlignment: WrapCrossAlignment.center,
+                                  children: [
+                                    Text(
+                                      'SENTINA',
+                                      style: TextStyle(
+                                          fontSize: isDesktop ? 17.5 : 15.5,
+                                          fontWeight: FontWeight.w800),
+                                    ),
+                                    _buildBadgePill(
+                                        user.role.toUpperCase(),
+                                        palette.primary),
+                                  ],
+                                ),
+                                Text(
+                                  '${user.labName} • ${palette.label}',
+                                  maxLines: 1,
+                                  overflow: TextOverflow.ellipsis,
+                                  style: TextStyle(
+                                      fontSize: isDesktop ? 12.5 : 11.5,
+                                      color: Colors.grey.shade600),
+                                ),
+                              ],
+                            ),
                           ),
-                        ),
-                      ],
+                        ],
+                      ),
                     ),
                     Wrap(
                       spacing: 6,
@@ -3544,6 +3554,9 @@ class _DashboardScreenState extends State<DashboardScreen>
           icon: const Icon(Icons.add_circle_outline, size: 17),
           label: Text(
             remainingQuota > 0 ? 'Borrow / Reserve' : 'Quota Full (8/8)',
+            maxLines: 1,
+            overflow: TextOverflow.ellipsis,
+            softWrap: false,
             style: TextStyle(
                 fontWeight: FontWeight.bold, fontSize: isDesktop ? 13 : 12.5),
           ),
@@ -3827,6 +3840,9 @@ class _DashboardScreenState extends State<DashboardScreen>
               _openFacultyBorrowWaiverDialog(context, user, palette),
           icon: const Icon(Icons.fact_check_outlined, size: 17),
           label: Text('Borrow Waiver / Request',
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+              softWrap: false,
               style: TextStyle(
                   fontWeight: FontWeight.bold, fontSize: isDesktop ? 13 : 12.5)),
           style: ElevatedButton.styleFrom(
@@ -3852,6 +3868,9 @@ class _DashboardScreenState extends State<DashboardScreen>
           ),
           icon: const Icon(Icons.refresh, size: 16),
           label: Text('Refresh',
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+              softWrap: false,
               style: TextStyle(fontSize: isDesktop ? 13 : 12.5)),
         ),
       ],
@@ -3932,6 +3951,9 @@ class _DashboardScreenState extends State<DashboardScreen>
                       side: BorderSide(color: palette.primary),
                     ),
                     child: const Text('Acknowledge Waiver',
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        softWrap: false,
                         style: TextStyle(
                             fontSize: 11.5, fontWeight: FontWeight.bold)),
                   );
@@ -3944,6 +3966,9 @@ class _DashboardScreenState extends State<DashboardScreen>
                       foregroundColor: Colors.white,
                     ),
                     child: const Text('Confirm & Send to Lab Tech',
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        softWrap: false,
                         style: TextStyle(
                             fontSize: 11.5, fontWeight: FontWeight.bold)),
                   );
@@ -4084,8 +4109,11 @@ class _DashboardScreenState extends State<DashboardScreen>
                         backgroundColor: palette.primary,
                         foregroundColor: Colors.white,
                       ),
-                      child:
-                          const Text('Review', style: TextStyle(fontSize: 12.5)),
+                      child: const Text('Review',
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          softWrap: false,
+                          style: TextStyle(fontSize: 12.5)),
                     ),
                   ],
                 ),
@@ -4275,6 +4303,9 @@ class _DashboardScreenState extends State<DashboardScreen>
                 horizontal: isDesktop ? 16 : 12, vertical: isDesktop ? 11 : 8),
           ),
           label: Text('Browse Equipment',
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+              softWrap: false,
               style: TextStyle(
                   fontWeight: FontWeight.bold, fontSize: isDesktop ? 13 : 12.5)),
         ),
@@ -4289,6 +4320,9 @@ class _DashboardScreenState extends State<DashboardScreen>
           ),
           icon: const Icon(Icons.people_alt_outlined, size: 16),
           label: Text('Members',
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+              softWrap: false,
               style: TextStyle(fontSize: isDesktop ? 13 : 12.5)),
         ),
       ],
@@ -4396,6 +4430,9 @@ class _DashboardScreenState extends State<DashboardScreen>
                           foregroundColor: Colors.white,
                         ),
                         child: const Text('Update Status',
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                            softWrap: false,
                             style: TextStyle(
                                 fontSize: 11.5, fontWeight: FontWeight.bold)),
                       ),
@@ -4431,68 +4468,90 @@ class _DashboardScreenState extends State<DashboardScreen>
         final availChoice = _availabilityChoiceValue(eq);
         return Padding(
           padding: const EdgeInsets.only(bottom: 8),
-          child: Row(
+          child: Wrap(
+            alignment: WrapAlignment.spaceBetween,
+            crossAxisAlignment: WrapCrossAlignment.center,
+            spacing: 8,
+            runSpacing: 6,
             children: [
-              _buildEquipmentPhoto(eq.imagePath, width: 42, height: 42, pad: 3),
-              const SizedBox(width: 8),
-              Expanded(
-                child: Text(
-                  '${eq.name} (${eq.availableStock}/${eq.totalStock})',
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                  style: TextStyle(
-                      fontSize: isDesktop ? 13 : 12,
-                      fontWeight: FontWeight.w600),
+              ConstrainedBox(
+                constraints: const BoxConstraints(maxWidth: 260),
+                child: Row(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    _buildEquipmentPhoto(eq.imagePath,
+                        width: 42, height: 42, pad: 3),
+                    const SizedBox(width: 8),
+                    Expanded(
+                      child: Text(
+                        '${eq.name} (${eq.availableStock}/${eq.totalStock})',
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: TextStyle(
+                            fontSize: isDesktop ? 13 : 12,
+                            fontWeight: FontWeight.w600),
+                      ),
+                    ),
+                  ],
                 ),
               ),
-              DropdownButton<String>(
-                value: eq.conditionStatus,
-                isDense: true,
-                underline: const SizedBox.shrink(),
-                style: TextStyle(
-                  fontSize: isDesktop ? 12 : 11,
-                  fontWeight: FontWeight.bold,
-                  color: eq.isBroken ? Colors.redAccent : Colors.teal.shade800,
-                ),
-                items: const [
-                  DropdownMenuItem(
-                      value: 'Good / Ready', child: Text('Good / Ready')),
-                  DropdownMenuItem(
-                      value: 'Needs Cleaning', child: Text('Needs Cleaning')),
-                  DropdownMenuItem(
-                      value: 'Broken / Damaged',
-                      child: Text('Broken / Damaged')),
+              Wrap(
+                spacing: 6,
+                runSpacing: 6,
+                crossAxisAlignment: WrapCrossAlignment.center,
+                children: [
+                  DropdownButton<String>(
+                    value: eq.conditionStatus,
+                    isDense: true,
+                    underline: const SizedBox.shrink(),
+                    style: TextStyle(
+                      fontSize: isDesktop ? 12 : 11,
+                      fontWeight: FontWeight.bold,
+                      color: eq.isBroken
+                          ? Colors.redAccent
+                          : Colors.teal.shade800,
+                    ),
+                    items: const [
+                      DropdownMenuItem(
+                          value: 'Good / Ready', child: Text('Good / Ready')),
+                      DropdownMenuItem(
+                          value: 'Needs Cleaning',
+                          child: Text('Needs Cleaning')),
+                      DropdownMenuItem(
+                          value: 'Broken / Damaged',
+                          child: Text('Broken / Damaged')),
+                    ],
+                    onChanged: (val) {
+                      if (val != null) {
+                        _handleConditionSelection(
+                            context, eq, user, val, palette);
+                      }
+                    },
+                  ),
+                  DropdownButton<String>(
+                    value: availChoice,
+                    isDense: true,
+                    underline: const SizedBox.shrink(),
+                    style: TextStyle(
+                      fontSize: isDesktop ? 12 : 11,
+                      fontWeight: FontWeight.bold,
+                      color: availChoice == 'Available'
+                          ? Colors.green.shade700
+                          : Colors.grey.shade700,
+                    ),
+                    items: const [
+                      DropdownMenuItem(
+                          value: 'Available', child: Text('Available')),
+                      DropdownMenuItem(
+                          value: 'Unavailable', child: Text('Unavailable')),
+                    ],
+                    onChanged: (val) {
+                      if (val != null) {
+                        _setAvailabilityOverride(context, eq, user, val);
+                      }
+                    },
+                  ),
                 ],
-                onChanged: (val) {
-                  if (val != null) {
-                    _handleConditionSelection(
-                        context, eq, user, val, palette);
-                  }
-                },
-              ),
-              const SizedBox(width: 6),
-              DropdownButton<String>(
-                value: availChoice,
-                isDense: true,
-                underline: const SizedBox.shrink(),
-                style: TextStyle(
-                  fontSize: isDesktop ? 12 : 11,
-                  fontWeight: FontWeight.bold,
-                  color: availChoice == 'Available'
-                      ? Colors.green.shade700
-                      : Colors.grey.shade700,
-                ),
-                items: const [
-                  DropdownMenuItem(
-                      value: 'Available', child: Text('Available')),
-                  DropdownMenuItem(
-                      value: 'Unavailable', child: Text('Unavailable')),
-                ],
-                onChanged: (val) {
-                  if (val != null) {
-                    _setAvailabilityOverride(context, eq, user, val);
-                  }
-                },
               ),
             ],
           ),
@@ -4532,6 +4591,9 @@ class _DashboardScreenState extends State<DashboardScreen>
                           style: ElevatedButton.styleFrom(
                               backgroundColor: palette.primary),
                           child: const Text('Review & Approve',
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
+                              softWrap: false,
                               style:
                                   TextStyle(color: Colors.white, fontSize: 12)),
                         ),
@@ -4582,6 +4644,9 @@ class _DashboardScreenState extends State<DashboardScreen>
                           ),
                           child: const Text(
                             'Update Status',
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                            softWrap: false,
                             style: TextStyle(
                                 fontSize: 11.5, fontWeight: FontWeight.bold),
                           ),
@@ -4604,6 +4669,9 @@ class _DashboardScreenState extends State<DashboardScreen>
                           ),
                           child: const Text(
                             'Inspect',
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                            softWrap: false,
                             style: TextStyle(
                                 fontSize: 11.5, fontWeight: FontWeight.bold),
                           ),
@@ -4969,6 +5037,9 @@ class _DashboardScreenState extends State<DashboardScreen>
             ),
             child: Text(
               isProfAck ? 'Payment Confirmed' : 'Send Waiver to Prof',
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+              softWrap: false,
               style: const TextStyle(fontSize: 11.5),
             ),
           );
@@ -4985,7 +5056,11 @@ class _DashboardScreenState extends State<DashboardScreen>
                 padding:
                     const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
               ),
-              child: const Text('Acknowledge', style: TextStyle(fontSize: 11.5)),
+              child: const Text('Acknowledge',
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  softWrap: false,
+                  style: TextStyle(fontSize: 11.5)),
             );
           } else if (r.paymentWaiverStatus == 'Student Payment Confirmed') {
             actionBtn = ElevatedButton(
@@ -4996,7 +5071,11 @@ class _DashboardScreenState extends State<DashboardScreen>
                 padding:
                     const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
               ),
-              child: const Text('Confirm', style: TextStyle(fontSize: 11.5)),
+              child: const Text('Confirm',
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  softWrap: false,
+                  style: TextStyle(fontSize: 11.5)),
             );
           }
         } else if (user.role == 'Lab Technician' &&
@@ -5010,7 +5089,11 @@ class _DashboardScreenState extends State<DashboardScreen>
               foregroundColor: Colors.white,
               padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
             ),
-            child: const Text('Update Status', style: TextStyle(fontSize: 11.5)),
+            child: const Text('Update Status',
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                softWrap: false,
+                style: TextStyle(fontSize: 11.5)),
           );
         }
 
@@ -5123,6 +5206,8 @@ class _DashboardScreenState extends State<DashboardScreen>
               borderRadius: BorderRadius.circular(20),
             ),
             child: Text(badge,
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
                 style: TextStyle(
                     color: Colors.white,
                     fontSize: isDesktop ? 12 : 11,
@@ -5130,12 +5215,16 @@ class _DashboardScreenState extends State<DashboardScreen>
           ),
           SizedBox(height: isDesktop ? 10 : 8),
           Text(title,
+              maxLines: 2,
+              overflow: TextOverflow.ellipsis,
               style: TextStyle(
                   color: Colors.white,
                   fontSize: isDesktop ? 23 : 19,
                   fontWeight: FontWeight.bold)),
           SizedBox(height: isDesktop ? 6 : 4),
           Text(subtitle,
+              maxLines: 3,
+              overflow: TextOverflow.ellipsis,
               style: TextStyle(
                   color: Colors.white.withValues(alpha: 0.94),
                   fontSize: isDesktop ? 13.5 : 12.5)),
@@ -5171,6 +5260,8 @@ class _DashboardScreenState extends State<DashboardScreen>
         mainAxisSize: MainAxisSize.min,
         children: [
           Text(title,
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
               style: TextStyle(
                   fontSize: isDesktop ? 16 : 14.5,
                   fontWeight: FontWeight.bold)),
@@ -5188,6 +5279,8 @@ class _DashboardScreenState extends State<DashboardScreen>
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
                     Text(subLabel,
+                        maxLines: 2,
+                        overflow: TextOverflow.ellipsis,
                         style: TextStyle(
                             fontSize: isDesktop ? 13.5 : 12.5,
                             fontWeight: FontWeight.w600)),
@@ -5209,6 +5302,8 @@ class _DashboardScreenState extends State<DashboardScreen>
           ),
           SizedBox(height: isDesktop ? 12 : 10),
           Text(footerText,
+              maxLines: 2,
+              overflow: TextOverflow.ellipsis,
               style: TextStyle(
                   fontSize: isDesktop ? 13 : 12, color: Colors.grey.shade700)),
         ],
@@ -5267,6 +5362,8 @@ class _DashboardScreenState extends State<DashboardScreen>
                   fontWeight: FontWeight.w600)),
           SizedBox(height: isDesktop ? 5 : 3),
           Text(value,
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
               style: TextStyle(
                   fontSize: isDesktop ? 23 : 18,
                   fontWeight: FontWeight.w800,
@@ -5310,6 +5407,8 @@ class _DashboardScreenState extends State<DashboardScreen>
             runSpacing: 6,
             children: [
               Text(title,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
                   style: TextStyle(
                       fontSize: isDesktop ? 16 : 14.5,
                       fontWeight: FontWeight.bold)),
@@ -5319,7 +5418,10 @@ class _DashboardScreenState extends State<DashboardScreen>
           SizedBox(height: isDesktop ? 11 : 8),
           if (fillHeight)
             Expanded(
-              child: SingleChildScrollView(child: child),
+              child: SingleChildScrollView(
+                physics: const ClampingScrollPhysics(),
+                child: child,
+              ),
             )
           else
             child,
