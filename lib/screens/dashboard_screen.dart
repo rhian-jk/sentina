@@ -204,7 +204,7 @@ Widget _buildEquipmentPhoto(
 
 Widget _buildBadgePill(String text, Color color) {
   return Container(
-    padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
+    padding: const EdgeInsets.symmetric(horizontal: 10.5, vertical: 4.5),
     decoration: BoxDecoration(
       color: color.withValues(alpha: 0.14),
       borderRadius: BorderRadius.circular(20),
@@ -216,8 +216,8 @@ Widget _buildBadgePill(String text, Color color) {
       overflow: TextOverflow.ellipsis,
       softWrap: false,
       style: TextStyle(
-        fontSize: 11.5,
-        fontWeight: FontWeight.w700,
+        fontSize: 12.5,
+        fontWeight: FontWeight.w800,
         color: color,
       ),
     ),
@@ -684,12 +684,12 @@ class _DashboardScreenState extends State<DashboardScreen>
                   borderRadius: BorderRadius.circular(18)),
               title: Row(
                 children: [
-                  Icon(Icons.settings, color: palette.primary, size: 21),
+                  Icon(Icons.settings, color: palette.primary, size: 22),
                   const SizedBox(width: 8),
                   Expanded(
                     child: Text('${user.role} Settings',
                         style: const TextStyle(
-                            fontSize: 17, fontWeight: FontWeight.bold)),
+                            fontSize: 18.5, fontWeight: FontWeight.w800)),
                   ),
                 ],
               ),
@@ -706,7 +706,8 @@ class _DashboardScreenState extends State<DashboardScreen>
                         dense: true,
                         contentPadding: EdgeInsets.zero,
                         title: const Text('Due-date & delinquency alerts',
-                            style: TextStyle(fontSize: 13.5)),
+                            style: TextStyle(
+                                fontSize: 14.5, fontWeight: FontWeight.w600)),
                         value: dueAlerts,
                         onChanged: (v) => setModalState(() => dueAlerts = v),
                       ),
@@ -714,7 +715,8 @@ class _DashboardScreenState extends State<DashboardScreen>
                         dense: true,
                         contentPadding: EdgeInsets.zero,
                         title: const Text('Compact web card spacing',
-                            style: TextStyle(fontSize: 13.5)),
+                            style: TextStyle(
+                                fontSize: 14.5, fontWeight: FontWeight.w600)),
                         value: compactCards,
                         onChanged: (v) => setModalState(() => compactCards = v),
                       ),
@@ -722,7 +724,8 @@ class _DashboardScreenState extends State<DashboardScreen>
                         dense: true,
                         contentPadding: EdgeInsets.zero,
                         title: const Text('Equipment condition notifications',
-                            style: TextStyle(fontSize: 13.5)),
+                            style: TextStyle(
+                                fontSize: 14.5, fontWeight: FontWeight.w600)),
                         value: condAlerts,
                         onChanged: (v) => setModalState(() => condAlerts = v),
                       ),
@@ -731,7 +734,9 @@ class _DashboardScreenState extends State<DashboardScreen>
                           dense: true,
                           contentPadding: EdgeInsets.zero,
                           title: const Text('Highlight reserved dates',
-                              style: TextStyle(fontSize: 13.5)),
+                              style: TextStyle(
+                                  fontSize: 14.5,
+                                  fontWeight: FontWeight.w600)),
                           value: autoReserved,
                           onChanged: (v) =>
                               setModalState(() => autoReserved = v),
@@ -749,7 +754,8 @@ class _DashboardScreenState extends State<DashboardScreen>
                           label: const Text('Log out',
                               style: TextStyle(
                                   color: Colors.redAccent,
-                                  fontWeight: FontWeight.bold)),
+                                  fontSize: 14,
+                                  fontWeight: FontWeight.w800)),
                           style: OutlinedButton.styleFrom(
                             side: const BorderSide(color: Colors.redAccent),
                           ),
@@ -762,7 +768,9 @@ class _DashboardScreenState extends State<DashboardScreen>
               actions: [
                 TextButton(
                   onPressed: () => Navigator.pop(ctx),
-                  child: const Text('Cancel'),
+                  child: const Text('Cancel',
+                      style:
+                          TextStyle(fontSize: 14, fontWeight: FontWeight.w700)),
                 ),
                 ElevatedButton(
                   style: ElevatedButton.styleFrom(
@@ -780,7 +788,9 @@ class _DashboardScreenState extends State<DashboardScreen>
                       const SnackBar(content: Text('Settings saved.')),
                     );
                   },
-                  child: const Text('Save'),
+                  child: const Text('Save',
+                      style:
+                          TextStyle(fontSize: 14, fontWeight: FontWeight.w800)),
                 ),
               ],
             );
@@ -818,8 +828,8 @@ class _DashboardScreenState extends State<DashboardScreen>
                   member.initials,
                   style: TextStyle(
                       color: palette.primary,
-                      fontWeight: FontWeight.bold,
-                      fontSize: 13),
+                      fontWeight: FontWeight.w800,
+                      fontSize: 13.5),
                 ),
               ),
               const SizedBox(width: 10),
@@ -830,14 +840,14 @@ class _DashboardScreenState extends State<DashboardScreen>
                     Text(
                       member.fullName,
                       style: const TextStyle(
-                          fontSize: 16.5, fontWeight: FontWeight.bold),
+                          fontSize: 17.5, fontWeight: FontWeight.w800),
                     ),
                     Text(
                       '${member.role} • ${member.labName}',
                       style: TextStyle(
-                          fontSize: 12,
+                          fontSize: 12.5,
                           color: Colors.grey.shade700,
-                          fontWeight: FontWeight.normal),
+                          fontWeight: FontWeight.w600),
                     ),
                   ],
                 ),
@@ -868,10 +878,11 @@ class _DashboardScreenState extends State<DashboardScreen>
                       children: [
                         Text('ID: ${member.userId}',
                             style: const TextStyle(
-                                fontSize: 12.5, fontWeight: FontWeight.w600)),
+                                fontSize: 13.5, fontWeight: FontWeight.w700)),
                         const SizedBox(height: 3),
                         Text('Email: ${member.email}',
-                            style: const TextStyle(fontSize: 12.5)),
+                            style: const TextStyle(
+                                fontSize: 13.5, fontWeight: FontWeight.w500)),
                         if (member.department != null &&
                             member.department!.isNotEmpty) ...[
                           const SizedBox(height: 3),
@@ -879,7 +890,8 @@ class _DashboardScreenState extends State<DashboardScreen>
                               member.role == 'Faculty'
                                   ? 'Department: ${member.department}'
                                   : 'Course & Section: ${member.department}',
-                              style: const TextStyle(fontSize: 12.5)),
+                              style: const TextStyle(
+                                  fontSize: 13.5, fontWeight: FontWeight.w500)),
                         ],
                       ],
                     ),
@@ -888,13 +900,15 @@ class _DashboardScreenState extends State<DashboardScreen>
                   Text(
                     'Borrowing & Waiver Records (${recs.length})',
                     style: const TextStyle(
-                        fontSize: 13.5, fontWeight: FontWeight.bold),
+                        fontSize: 14.5, fontWeight: FontWeight.w800),
                   ),
                   const SizedBox(height: 6),
                   if (recs.isEmpty)
                     Text('No borrowing records found for this member.',
                         style: TextStyle(
-                            fontSize: 12.5, color: Colors.grey.shade600))
+                            fontSize: 13,
+                            color: Colors.grey.shade600,
+                            fontWeight: FontWeight.w500))
                   else
                     ...recs.map((r) => _rowItem(
                           title:
@@ -914,7 +928,8 @@ class _DashboardScreenState extends State<DashboardScreen>
           actions: [
             TextButton(
               onPressed: () => Navigator.pop(ctx),
-              child: const Text('Close'),
+              child: const Text('Close',
+                  style: TextStyle(fontSize: 13.5, fontWeight: FontWeight.w700)),
             ),
           ],
         );
@@ -944,7 +959,8 @@ class _DashboardScreenState extends State<DashboardScreen>
                 RoundedRectangleBorder(borderRadius: BorderRadius.circular(18)),
             title: Text(
               '$labName • Members',
-              style: const TextStyle(fontSize: 17, fontWeight: FontWeight.bold),
+              style:
+                  const TextStyle(fontSize: 18, fontWeight: FontWeight.w800),
             ),
             content: ConstrainedBox(
               constraints: BoxConstraints(
@@ -960,6 +976,8 @@ class _DashboardScreenState extends State<DashboardScreen>
                       labelColor: palette.primary,
                       unselectedLabelColor: Colors.grey.shade600,
                       indicatorColor: palette.primary,
+                      labelStyle: const TextStyle(
+                          fontSize: 13.5, fontWeight: FontWeight.w800),
                       tabs: [
                         Tab(text: 'Students (${students.length})'),
                         Tab(text: 'Teachers (${teachers.length})'),
@@ -981,7 +999,9 @@ class _DashboardScreenState extends State<DashboardScreen>
             actions: [
               TextButton(
                 onPressed: () => Navigator.pop(ctx),
-                child: const Text('Close'),
+                child: const Text('Close',
+                    style:
+                        TextStyle(fontSize: 13.5, fontWeight: FontWeight.w700)),
               ),
             ],
           ),
@@ -996,7 +1016,10 @@ class _DashboardScreenState extends State<DashboardScreen>
       return Center(
         child: Text(
             'No registered ${role == 'Faculty' ? 'teachers' : 'students'} yet.',
-            style: TextStyle(fontSize: 13, color: Colors.grey.shade600)),
+            style: TextStyle(
+                fontSize: 13.5,
+                color: Colors.grey.shade600,
+                fontWeight: FontWeight.w500)),
       );
     }
     return ListView.separated(
@@ -1027,19 +1050,22 @@ class _DashboardScreenState extends State<DashboardScreen>
               m.initials,
               style: TextStyle(
                   color: palette.primary,
-                  fontWeight: FontWeight.bold,
-                  fontSize: 12),
+                  fontWeight: FontWeight.w800,
+                  fontSize: 12.5),
             ),
           ),
           title: Text(
             '${m.fullName} • ${m.userId}',
-            style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 13.5),
+            style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 14),
           ),
           subtitle: Text(
             '${m.email} • ${m.department ?? "No Dept/Section"} • ${borrowedSummary.isEmpty ? "No borrows" : borrowedSummary}',
             maxLines: 2,
             overflow: TextOverflow.ellipsis,
-            style: TextStyle(fontSize: 12, color: Colors.grey.shade700),
+            style: TextStyle(
+                fontSize: 12.5,
+                color: Colors.grey.shade700,
+                fontWeight: FontWeight.w500),
           ),
           trailing: TextButton(
             onPressed: () => _openMemberProfileDialog(context, m, palette),
@@ -1047,8 +1073,8 @@ class _DashboardScreenState extends State<DashboardScreen>
               'View Info',
               style: TextStyle(
                   color: palette.primary,
-                  fontWeight: FontWeight.bold,
-                  fontSize: 12),
+                  fontWeight: FontWeight.w800,
+                  fontSize: 12.5),
             ),
           ),
         );
@@ -1142,8 +1168,8 @@ class _DashboardScreenState extends State<DashboardScreen>
                   borderRadius: BorderRadius.circular(18)),
               title: Text(
                 'How many ${eq.name} are "$newCondition"?',
-                style:
-                    const TextStyle(fontSize: 16, fontWeight: FontWeight.bold),
+                style: const TextStyle(
+                    fontSize: 17, fontWeight: FontWeight.w800),
               ),
               content: Column(
                 mainAxisSize: MainAxisSize.min,
@@ -1151,8 +1177,10 @@ class _DashboardScreenState extends State<DashboardScreen>
                 children: [
                   Text(
                     'Total stock: ${eq.totalStock} • Available: ${eq.availableStock}',
-                    style:
-                        TextStyle(fontSize: 12.5, color: Colors.grey.shade700),
+                    style: TextStyle(
+                        fontSize: 13,
+                        color: Colors.grey.shade700,
+                        fontWeight: FontWeight.w600),
                   ),
                   const SizedBox(height: 12),
                   Row(
@@ -1161,7 +1189,7 @@ class _DashboardScreenState extends State<DashboardScreen>
                         child: Text(
                           'Affected unit(s):',
                           style: TextStyle(
-                              fontSize: 13, fontWeight: FontWeight.w600),
+                              fontSize: 13.5, fontWeight: FontWeight.w700),
                         ),
                       ),
                       DropdownButton<int>(
@@ -1315,7 +1343,7 @@ class _DashboardScreenState extends State<DashboardScreen>
               const Expanded(
                 child: Text(
                   'Lab Permit Waiver & Approval',
-                  style: TextStyle(fontSize: 16.5, fontWeight: FontWeight.bold),
+                  style: TextStyle(fontSize: 17.5, fontWeight: FontWeight.w800),
                 ),
               ),
             ],
@@ -1354,43 +1382,47 @@ class _DashboardScreenState extends State<DashboardScreen>
                               Text(
                                 rec.equipmentName,
                                 style: const TextStyle(
-                                    fontSize: 14.5,
-                                    fontWeight: FontWeight.bold),
+                                    fontSize: 15, fontWeight: FontWeight.w800),
                               ),
                               const SizedBox(height: 2),
                               Text(
                                 '${rec.modelCode} • Qty: ${rec.quantity} unit(s)',
                                 style: TextStyle(
-                                    fontSize: 12.5,
+                                    fontSize: 13,
                                     color: Colors.grey.shade800,
-                                    fontWeight: FontWeight.w600),
+                                    fontWeight: FontWeight.w700),
                               ),
                               const SizedBox(height: 6),
                               Text(
                                 'Borrower: ${rec.borrowerName} (${rec.borrowerId})',
-                                style: const TextStyle(fontSize: 12.5),
+                                style: const TextStyle(
+                                    fontSize: 13, fontWeight: FontWeight.w600),
                               ),
                               Text(
                                 'Role & Profile: ${rec.borrowerRole}${borrowerUser?.department != null ? " • ${borrowerUser!.department}" : ""}',
                                 style: TextStyle(
-                                    fontSize: 12, color: Colors.grey.shade700),
+                                    fontSize: 12.5,
+                                    color: Colors.grey.shade700,
+                                    fontWeight: FontWeight.w500),
                               ),
                               Text(
                                 'Professor / Faculty: $profLabel',
                                 style: const TextStyle(
-                                    fontSize: 12.5,
-                                    fontWeight: FontWeight.w600),
+                                    fontSize: 13, fontWeight: FontWeight.w700),
                               ),
                               const SizedBox(height: 4),
                               Text(
                                 'Borrow Date: ${formatShortDate(rec.borrowDate)} • Deadline: ${formatShortDate(rec.dueDate)} (${rec.durationDays}d)',
                                 style: const TextStyle(
-                                    fontSize: 12, fontWeight: FontWeight.w600),
+                                    fontSize: 12.5,
+                                    fontWeight: FontWeight.w700),
                               ),
                               Text(
                                 'Mode: ${rec.requestMode} • Purpose: ${rec.purpose}',
                                 style: TextStyle(
-                                    fontSize: 12, color: Colors.grey.shade700),
+                                    fontSize: 12.5,
+                                    color: Colors.grey.shade700,
+                                    fontWeight: FontWeight.w500),
                               ),
                             ],
                           ),
@@ -1409,7 +1441,10 @@ class _DashboardScreenState extends State<DashboardScreen>
                     ),
                     child: Text(
                       'Permit Statement: By approving this waiver record, ${rec.borrowerName} (${rec.borrowerRole}) is authorized to take ${rec.quantity}x ${rec.equipmentName} starting ${formatShortDate(rec.borrowDate)} until deadline ${formatShortDate(rec.dueDate)}. Will be approved by Ms./Mr. ${tech.fullName}.',
-                      style: const TextStyle(fontSize: 12, height: 1.4),
+                      style: const TextStyle(
+                          fontSize: 12.5,
+                          height: 1.4,
+                          fontWeight: FontWeight.w500),
                     ),
                   ),
                 ],
@@ -1500,7 +1535,7 @@ class _DashboardScreenState extends State<DashboardScreen>
               const Expanded(
                 child: Text(
                   'Student Waiver Review',
-                  style: TextStyle(fontSize: 16.5, fontWeight: FontWeight.bold),
+                  style: TextStyle(fontSize: 17.5, fontWeight: FontWeight.w800),
                 ),
               ),
             ],
@@ -1539,41 +1574,49 @@ class _DashboardScreenState extends State<DashboardScreen>
                               Text(
                                 '${rec.quantity}x ${rec.equipmentName}',
                                 style: const TextStyle(
-                                    fontSize: 14.5,
-                                    fontWeight: FontWeight.bold),
+                                    fontSize: 15, fontWeight: FontWeight.w800),
                               ),
                               Text(
                                 '${rec.modelCode} • ${rec.requestMode} • ${rec.durationDays}d',
                                 style: TextStyle(
-                                    fontSize: 12, color: Colors.grey.shade700),
+                                    fontSize: 12.5,
+                                    color: Colors.grey.shade700,
+                                    fontWeight: FontWeight.w500),
                               ),
                               const SizedBox(height: 6),
                               Text(
                                 'Student Profile: ${rec.borrowerName}',
                                 style: const TextStyle(
-                                    fontSize: 13, fontWeight: FontWeight.w700),
+                                    fontSize: 13.5, fontWeight: FontWeight.w800),
                               ),
                               Text(
                                 'ID: ${rec.borrowerId} • Section: ${studentUser?.department ?? "N/A"}',
                                 style: TextStyle(
-                                    fontSize: 12, color: Colors.grey.shade700),
+                                    fontSize: 12.5,
+                                    color: Colors.grey.shade700,
+                                    fontWeight: FontWeight.w500),
                               ),
                               if (studentUser != null)
                                 Text(
                                   'Email: ${studentUser.email}',
                                   style: TextStyle(
-                                      fontSize: 12, color: Colors.grey.shade700),
+                                      fontSize: 12.5,
+                                      color: Colors.grey.shade700,
+                                      fontWeight: FontWeight.w500),
                                 ),
                               const SizedBox(height: 6),
                               Text(
                                 'Borrowed: ${formatShortDate(rec.borrowDate)} • Due: ${formatShortDate(rec.dueDate)}',
                                 style: const TextStyle(
-                                    fontSize: 12, fontWeight: FontWeight.w600),
+                                    fontSize: 12.5,
+                                    fontWeight: FontWeight.w700),
                               ),
                               Text(
                                 'Purpose: ${rec.purpose}',
                                 style: TextStyle(
-                                    fontSize: 12, color: Colors.grey.shade800),
+                                    fontSize: 12.5,
+                                    color: Colors.grey.shade800,
+                                    fontWeight: FontWeight.w500),
                               ),
                             ],
                           ),
@@ -1658,8 +1701,8 @@ class _DashboardScreenState extends State<DashboardScreen>
                   const Expanded(
                     child: Text(
                       'Faculty Borrowing Waiver & Permit Queue',
-                      style:
-                          TextStyle(fontSize: 16.5, fontWeight: FontWeight.bold),
+                      style: TextStyle(
+                          fontSize: 17.5, fontWeight: FontWeight.w800),
                     ),
                   ),
                 ],
@@ -1693,7 +1736,7 @@ class _DashboardScreenState extends State<DashboardScreen>
                         const Text(
                           'Matching Registered Professors:',
                           style: TextStyle(
-                              fontSize: 12.5, fontWeight: FontWeight.w700),
+                              fontSize: 13, fontWeight: FontWeight.w800),
                         ),
                         const SizedBox(height: 6),
                         if (matchingFaculty.isEmpty)
@@ -1707,7 +1750,9 @@ class _DashboardScreenState extends State<DashboardScreen>
                             child: Text(
                               'No registered professor matches "${searchController.text.trim()}".',
                               style: TextStyle(
-                                  fontSize: 12, color: Colors.grey.shade700),
+                                  fontSize: 12.5,
+                                  color: Colors.grey.shade700,
+                                  fontWeight: FontWeight.w500),
                             ),
                           )
                         else
@@ -1733,12 +1778,14 @@ class _DashboardScreenState extends State<DashboardScreen>
                                   title: Text(
                                     prof.fullName,
                                     style: const TextStyle(
-                                        fontWeight: FontWeight.bold,
-                                        fontSize: 13),
+                                        fontWeight: FontWeight.w800,
+                                        fontSize: 13.5),
                                   ),
                                   subtitle: Text(
                                     prof.email,
-                                    style: const TextStyle(fontSize: 12),
+                                    style: const TextStyle(
+                                        fontSize: 12.5,
+                                        fontWeight: FontWeight.w500),
                                   ),
                                   trailing: isPicked
                                       ? Icon(Icons.check_circle,
@@ -1770,19 +1817,21 @@ class _DashboardScreenState extends State<DashboardScreen>
                               Text(
                                 'Selected Professor: ${selectedProf!.fullName}',
                                 style: const TextStyle(
-                                    fontSize: 13.5,
-                                    fontWeight: FontWeight.bold),
+                                    fontSize: 14, fontWeight: FontWeight.w800),
                               ),
                               const SizedBox(height: 2),
                               Text(
                                 'Email: ${selectedProf!.email}',
                                 style: const TextStyle(
-                                    fontSize: 12, fontWeight: FontWeight.w600),
+                                    fontSize: 12.5,
+                                    fontWeight: FontWeight.w700),
                               ),
                               const SizedBox(height: 3),
                               Text(
                                 'ID: ${selectedProf!.userId} • Dept: ${selectedProf!.department ?? "Faculty"} • Lab: ${selectedProf!.labName}',
-                                style: const TextStyle(fontSize: 12),
+                                style: const TextStyle(
+                                    fontSize: 12.5,
+                                    fontWeight: FontWeight.w500),
                               ),
                             ],
                           ),
@@ -1869,7 +1918,7 @@ class _DashboardScreenState extends State<DashboardScreen>
                           ? 'Update Waiver to "Payment Confirmed"'
                           : 'Send Payment Waiver to Professor',
                       style: const TextStyle(
-                          fontSize: 16, fontWeight: FontWeight.bold),
+                          fontSize: 17, fontWeight: FontWeight.w800),
                     ),
                   ),
                 ],
@@ -1899,13 +1948,15 @@ class _DashboardScreenState extends State<DashboardScreen>
                             Text(
                               'Broken Item: ${rec.quantity}x ${rec.equipmentName} (${rec.modelCode})',
                               style: const TextStyle(
-                                  fontWeight: FontWeight.bold, fontSize: 13.5),
+                                  fontWeight: FontWeight.w800, fontSize: 14),
                             ),
                             const SizedBox(height: 3),
                             Text(
                               'Professor Authorization: ${rec.professorName ?? "Assigned Faculty"} (${rec.professorEmail ?? "faculty"})',
                               style: TextStyle(
-                                  fontSize: 12, color: Colors.grey.shade800),
+                                  fontSize: 12.5,
+                                  color: Colors.grey.shade800,
+                                  fontWeight: FontWeight.w500),
                             ),
                             if (rec.techNote != null &&
                                 rec.techNote!.isNotEmpty) ...[
@@ -1913,8 +1964,8 @@ class _DashboardScreenState extends State<DashboardScreen>
                               Text(
                                 'Lab Technician Note: ${rec.techNote}',
                                 style: TextStyle(
-                                  fontSize: 12,
-                                  fontWeight: FontWeight.w700,
+                                  fontSize: 12.5,
+                                  fontWeight: FontWeight.w800,
                                   color: Colors.red.shade800,
                                 ),
                               ),
@@ -1923,8 +1974,8 @@ class _DashboardScreenState extends State<DashboardScreen>
                             Text(
                               'Current Waiver Stage: ${rec.paymentWaiverStatus}',
                               style: TextStyle(
-                                  fontSize: 12,
-                                  fontWeight: FontWeight.bold,
+                                  fontSize: 12.5,
+                                  fontWeight: FontWeight.w800,
                                   color: palette.primary),
                             ),
                           ],
@@ -1939,7 +1990,8 @@ class _DashboardScreenState extends State<DashboardScreen>
                             () => agreesToWaiverTerms = v ?? true),
                         title: const Text(
                           'Student confirmation: I will pay / settle the broken item fee and request my professor\'s waiver authorization.',
-                          style: TextStyle(fontSize: 12),
+                          style: TextStyle(
+                              fontSize: 12.5, fontWeight: FontWeight.w500),
                         ),
                       ),
                       CheckboxListTile(
@@ -1953,8 +2005,8 @@ class _DashboardScreenState extends State<DashboardScreen>
                         title: Text(
                           'Mark waiver status as "Payment Confirmed" (paid/settled by student)',
                           style: TextStyle(
-                            fontSize: 12.5,
-                            fontWeight: FontWeight.w700,
+                            fontSize: 13,
+                            fontWeight: FontWeight.w800,
                             color: isProfAcknowledgedOrBeyond
                                 ? Colors.black87
                                 : Colors.grey.shade500,
@@ -1964,9 +2016,9 @@ class _DashboardScreenState extends State<DashboardScreen>
                             ? Text(
                                 'Disabled until acknowledged by your professor.',
                                 style: TextStyle(
-                                  fontSize: 11.5,
+                                  fontSize: 12,
                                   color: Colors.deepOrange.shade700,
-                                  fontWeight: FontWeight.w600,
+                                  fontWeight: FontWeight.w700,
                                 ),
                               )
                             : null,
@@ -1975,7 +2027,7 @@ class _DashboardScreenState extends State<DashboardScreen>
                       const Text(
                         'Waiver Confirmation Note:',
                         style: TextStyle(
-                            fontSize: 12.5, fontWeight: FontWeight.w600),
+                            fontSize: 13, fontWeight: FontWeight.w700),
                       ),
                       const SizedBox(height: 5),
                       TextField(
@@ -2178,8 +2230,8 @@ class _DashboardScreenState extends State<DashboardScreen>
                   const Expanded(
                     child: Text(
                       'Lab Tech Waiver & Status Update',
-                      style:
-                          TextStyle(fontSize: 16.5, fontWeight: FontWeight.bold),
+                      style: TextStyle(
+                          fontSize: 17.5, fontWeight: FontWeight.w800),
                     ),
                   ),
                 ],
@@ -2209,23 +2261,24 @@ class _DashboardScreenState extends State<DashboardScreen>
                             Text(
                               'Borrower: ${rec.borrowerName} (${rec.borrowerId})',
                               style: const TextStyle(
-                                  fontWeight: FontWeight.bold, fontSize: 13.5),
+                                  fontWeight: FontWeight.w800, fontSize: 14),
                             ),
                             Text(
                               'Item: ${rec.quantity}x ${rec.equipmentName} (${rec.modelCode})',
                               style: const TextStyle(
-                                  fontSize: 12.5, fontWeight: FontWeight.w600),
+                                  fontSize: 13, fontWeight: FontWeight.w700),
                             ),
                             Text(
                               'Waiver Status: ${rec.paymentWaiverStatus}',
                               style: TextStyle(
-                                  fontSize: 12,
-                                  fontWeight: FontWeight.bold,
+                                  fontSize: 12.5,
+                                  fontWeight: FontWeight.w800,
                                   color: palette.primary),
                             ),
                             Text(
                               'Confirmed by Teacher: ${rec.professorConfirmedBy ?? rec.professorName ?? "Faculty"}',
-                              style: const TextStyle(fontSize: 12),
+                              style: const TextStyle(
+                                  fontSize: 12.5, fontWeight: FontWeight.w600),
                             ),
                             if (rec.paymentNote != null &&
                                 rec.paymentNote!.isNotEmpty) ...[
@@ -2233,7 +2286,9 @@ class _DashboardScreenState extends State<DashboardScreen>
                               Text(
                                 'Student Waiver Note: "${rec.paymentNote}"',
                                 style: const TextStyle(
-                                    fontSize: 12, fontStyle: FontStyle.italic),
+                                    fontSize: 12.5,
+                                    fontStyle: FontStyle.italic,
+                                    fontWeight: FontWeight.w500),
                               ),
                             ],
                           ],
@@ -2243,7 +2298,7 @@ class _DashboardScreenState extends State<DashboardScreen>
                       const Text(
                         'Update Record Status:',
                         style: TextStyle(
-                            fontSize: 12.5, fontWeight: FontWeight.bold),
+                            fontSize: 13, fontWeight: FontWeight.w800),
                       ),
                       const SizedBox(height: 6),
                       DropdownButtonFormField<String>(
@@ -2272,7 +2327,7 @@ class _DashboardScreenState extends State<DashboardScreen>
                       const Text(
                         'Lab Technician Note:',
                         style: TextStyle(
-                            fontSize: 12.5, fontWeight: FontWeight.bold),
+                            fontSize: 13, fontWeight: FontWeight.w800),
                       ),
                       const SizedBox(height: 5),
                       TextField(
@@ -2453,8 +2508,8 @@ class _DashboardScreenState extends State<DashboardScreen>
                   const Expanded(
                     child: Text(
                       'Inspect Returned Equipment',
-                      style:
-                          TextStyle(fontSize: 16.5, fontWeight: FontWeight.bold),
+                      style: TextStyle(
+                          fontSize: 17.5, fontWeight: FontWeight.w800),
                     ),
                   ),
                 ],
@@ -2493,34 +2548,36 @@ class _DashboardScreenState extends State<DashboardScreen>
                                   Text(
                                     '${rec.pendingReturnQuantity > 0 ? rec.pendingReturnQuantity : rec.quantity}x ${rec.equipmentName} (${rec.modelCode})',
                                     style: const TextStyle(
-                                        fontSize: 14,
-                                        fontWeight: FontWeight.bold),
+                                        fontSize: 14.5,
+                                        fontWeight: FontWeight.w800),
                                   ),
                                   const SizedBox(height: 4),
                                   Text(
                                     'Borrower: ${rec.borrowerName} (${rec.borrowerRole} • ${rec.borrowerId})',
                                     style: const TextStyle(
-                                        fontSize: 12.5,
-                                        fontWeight: FontWeight.w600),
+                                        fontSize: 13,
+                                        fontWeight: FontWeight.w700),
                                   ),
                                   Text(
                                     'Professor / Dept: $profLabel',
                                     style: TextStyle(
-                                        fontSize: 12,
-                                        color: Colors.grey.shade700),
+                                        fontSize: 12.5,
+                                        color: Colors.grey.shade700,
+                                        fontWeight: FontWeight.w500),
                                   ),
                                   Text(
                                     'Borrowed: ${formatShortDate(rec.borrowDate)} • Due: ${formatShortDate(rec.dueDate)}',
                                     style: TextStyle(
-                                        fontSize: 12,
-                                        color: Colors.grey.shade800),
+                                        fontSize: 12.5,
+                                        color: Colors.grey.shade800,
+                                        fontWeight: FontWeight.w600),
                                   ),
                                   const SizedBox(height: 4),
                                   Text(
                                     'Student Claimed Condition: $declaredCond',
                                     style: TextStyle(
-                                      fontSize: 12,
-                                      fontWeight: FontWeight.w700,
+                                      fontSize: 12.5,
+                                      fontWeight: FontWeight.w800,
                                       color: palette.primary,
                                     ),
                                   ),
@@ -2534,7 +2591,7 @@ class _DashboardScreenState extends State<DashboardScreen>
                       const Text(
                         'Inspected Condition:',
                         style: TextStyle(
-                            fontSize: 13, fontWeight: FontWeight.bold),
+                            fontSize: 13.5, fontWeight: FontWeight.w800),
                       ),
                       const SizedBox(height: 6),
                       DropdownButtonFormField<String>(
@@ -2568,7 +2625,7 @@ class _DashboardScreenState extends State<DashboardScreen>
                       const Text(
                         'Lab Technician Note:',
                         style: TextStyle(
-                            fontSize: 13, fontWeight: FontWeight.bold),
+                            fontSize: 13.5, fontWeight: FontWeight.w800),
                       ),
                       const SizedBox(height: 6),
                       TextField(
@@ -2586,7 +2643,7 @@ class _DashboardScreenState extends State<DashboardScreen>
                         const Text(
                           'Discrepancy / Follow-up Status:',
                           style: TextStyle(
-                              fontSize: 13, fontWeight: FontWeight.bold),
+                              fontSize: 13.5, fontWeight: FontWeight.w800),
                         ),
                         const SizedBox(height: 6),
                         DropdownButtonFormField<String>(
@@ -2653,7 +2710,7 @@ class _DashboardScreenState extends State<DashboardScreen>
                           'Save ($followUpAction)',
                           style: TextStyle(
                               color: Colors.deepOrange.shade700,
-                              fontWeight: FontWeight.bold),
+                              fontWeight: FontWeight.w800),
                         ),
                         style: OutlinedButton.styleFrom(
                           side: BorderSide(color: Colors.deepOrange.shade400),
@@ -3092,7 +3149,7 @@ class _DashboardScreenState extends State<DashboardScreen>
                             ),
                             child: Icon(Icons.science,
                                 color: Colors.white,
-                                size: isDesktop ? 20 : 18),
+                                size: isDesktop ? 21 : 18),
                           ),
                           const SizedBox(width: 10),
                           Flexible(
@@ -3107,7 +3164,7 @@ class _DashboardScreenState extends State<DashboardScreen>
                                     Text(
                                       'SENTINA',
                                       style: TextStyle(
-                                          fontSize: isDesktop ? 17.5 : 15.5,
+                                          fontSize: isDesktop ? 19 : 16.5,
                                           fontWeight: FontWeight.w800),
                                     ),
                                     _buildBadgePill(
@@ -3120,8 +3177,9 @@ class _DashboardScreenState extends State<DashboardScreen>
                                   maxLines: 1,
                                   overflow: TextOverflow.ellipsis,
                                   style: TextStyle(
-                                      fontSize: isDesktop ? 12.5 : 11.5,
-                                      color: Colors.grey.shade600),
+                                      fontSize: isDesktop ? 13 : 12,
+                                      color: Colors.grey.shade700,
+                                      fontWeight: FontWeight.w600),
                                 ),
                               ],
                             ),
@@ -3137,13 +3195,13 @@ class _DashboardScreenState extends State<DashboardScreen>
                         ElevatedButton.icon(
                           onPressed: () => _openCatalog(context, palette),
                           icon: const Icon(Icons.grid_view_rounded,
-                              size: 16, color: Colors.white),
+                              size: 16.5, color: Colors.white),
                           label: Text(
                             'Equipment',
                             style: TextStyle(
                                 color: Colors.white,
-                                fontWeight: FontWeight.bold,
-                                fontSize: isDesktop ? 13 : 12),
+                                fontWeight: FontWeight.w800,
+                                fontSize: isDesktop ? 13.5 : 12.5),
                           ),
                           style: ElevatedButton.styleFrom(
                             backgroundColor: palette.primary,
@@ -3159,11 +3217,11 @@ class _DashboardScreenState extends State<DashboardScreen>
                             onPressed: () => _openMemberDirectoryDialog(
                                 context, user.labName, palette),
                             icon: Icon(Icons.people_alt_outlined,
-                                size: 16, color: palette.primary),
+                                size: 16.5, color: palette.primary),
                             label: Text('Member',
                                 style: TextStyle(
-                                    fontSize: isDesktop ? 13 : 12,
-                                    fontWeight: FontWeight.w700,
+                                    fontSize: isDesktop ? 13.5 : 12.5,
+                                    fontWeight: FontWeight.w800,
                                     color: palette.primary)),
                             style: OutlinedButton.styleFrom(
                               side: BorderSide(
@@ -3179,11 +3237,11 @@ class _DashboardScreenState extends State<DashboardScreen>
                           OutlinedButton.icon(
                             onPressed: () => _openLabLogs(context),
                             icon: Icon(Icons.fact_check_outlined,
-                                size: 16, color: palette.secondary),
+                                size: 16.5, color: palette.secondary),
                             label: Text('Audit & Delinquency',
                                 style: TextStyle(
-                                    fontSize: isDesktop ? 13 : 12,
-                                    fontWeight: FontWeight.w700,
+                                    fontSize: isDesktop ? 13.5 : 12.5,
+                                    fontWeight: FontWeight.w800,
                                     color: palette.secondary)),
                             style: OutlinedButton.styleFrom(
                               side: BorderSide(
@@ -3207,13 +3265,13 @@ class _DashboardScreenState extends State<DashboardScreen>
                               _safeNotifyAndRefresh(syncServer: true);
                             },
                             icon: const Icon(Icons.assignment_return,
-                                size: 16, color: Colors.white),
+                                size: 16.5, color: Colors.white),
                             label: Text(
                               'Return',
                               style: TextStyle(
                                   color: Colors.white,
-                                  fontWeight: FontWeight.bold,
-                                  fontSize: isDesktop ? 13 : 12),
+                                  fontWeight: FontWeight.w800,
+                                  fontSize: isDesktop ? 13.5 : 12.5),
                             ),
                             style: ElevatedButton.styleFrom(
                               backgroundColor: Colors.green.shade700,
@@ -3232,7 +3290,7 @@ class _DashboardScreenState extends State<DashboardScreen>
                               visualDensity: VisualDensity.compact,
                               icon: Icon(Icons.notifications_outlined,
                                   color: palette.primary,
-                                  size: isDesktop ? 22 : 20),
+                                  size: isDesktop ? 23 : 21),
                               onPressed: () {
                                 setState(() {
                                   _showNotifBubble = !_showNotifBubble;
@@ -3249,7 +3307,9 @@ class _DashboardScreenState extends State<DashboardScreen>
                                   child: Text(
                                     '$unreadNotifCount',
                                     style: const TextStyle(
-                                        color: Colors.white, fontSize: 10),
+                                        color: Colors.white,
+                                        fontSize: 10.5,
+                                        fontWeight: FontWeight.w800),
                                   ),
                                 ),
                               ),
@@ -3260,20 +3320,20 @@ class _DashboardScreenState extends State<DashboardScreen>
                           visualDensity: VisualDensity.compact,
                           icon: Icon(Icons.settings_outlined,
                               color: palette.primary,
-                              size: isDesktop ? 22 : 20),
+                              size: isDesktop ? 23 : 21),
                           onPressed: () =>
                               _openSettingsDialog(context, user, palette),
                         ),
                         CircleAvatar(
-                          radius: isDesktop ? 16 : 15,
+                          radius: isDesktop ? 16.5 : 15.5,
                           backgroundColor:
                               palette.primary.withValues(alpha: 0.14),
                           child: Text(
                             user.initials,
                             style: TextStyle(
                                 color: palette.primary,
-                                fontWeight: FontWeight.bold,
-                                fontSize: isDesktop ? 12 : 11.5),
+                                fontWeight: FontWeight.w800,
+                                fontSize: isDesktop ? 12.5 : 12),
                           ),
                         ),
                       ],
@@ -3302,8 +3362,8 @@ class _DashboardScreenState extends State<DashboardScreen>
                         overflow: TextOverflow.ellipsis,
                         style: TextStyle(
                             color: Colors.red.shade900,
-                            fontWeight: FontWeight.w700,
-                            fontSize: 13),
+                            fontWeight: FontWeight.w800,
+                            fontSize: 13.5),
                       ),
                     )
                   : const SizedBox.shrink();
@@ -3442,8 +3502,8 @@ class _DashboardScreenState extends State<DashboardScreen>
                                   children: [
                                     const Text('Notifications',
                                         style: TextStyle(
-                                            fontWeight: FontWeight.bold,
-                                            fontSize: 14)),
+                                            fontWeight: FontWeight.w800,
+                                            fontSize: 15)),
                                     InkWell(
                                       onTap: () {
                                         setState(() => _showNotifBubble = false);
@@ -3457,8 +3517,8 @@ class _DashboardScreenState extends State<DashboardScreen>
                                       child: Text('See all',
                                           style: TextStyle(
                                               color: palette.primary,
-                                              fontSize: 12.5,
-                                              fontWeight: FontWeight.w700)),
+                                              fontSize: 13,
+                                              fontWeight: FontWeight.w800)),
                                     ),
                                   ],
                                 ),
@@ -3468,7 +3528,9 @@ class _DashboardScreenState extends State<DashboardScreen>
                                     padding: EdgeInsets.symmetric(vertical: 8),
                                     child: Text('No notifications yet.',
                                         style: TextStyle(
-                                            fontSize: 13, color: Colors.grey)),
+                                            fontSize: 13.5,
+                                            color: Colors.grey,
+                                            fontWeight: FontWeight.w500)),
                                   )
                                 else
                                   ...visibleNotifs.take(4).map((n) {
@@ -3485,8 +3547,8 @@ class _DashboardScreenState extends State<DashboardScreen>
                                         maxLines: 2,
                                         overflow: TextOverflow.ellipsis,
                                         style: const TextStyle(
-                                            fontSize: 12.5,
-                                            fontWeight: FontWeight.w500),
+                                            fontSize: 13,
+                                            fontWeight: FontWeight.w600),
                                       ),
                                     );
                                   }),
@@ -3551,14 +3613,14 @@ class _DashboardScreenState extends State<DashboardScreen>
                   _safeNotifyAndRefresh(syncServer: true);
                 }
               : null,
-          icon: const Icon(Icons.add_circle_outline, size: 17),
+          icon: const Icon(Icons.add_circle_outline, size: 17.5),
           label: Text(
             remainingQuota > 0 ? 'Borrow / Reserve' : 'Quota Full (8/8)',
             maxLines: 1,
             overflow: TextOverflow.ellipsis,
             softWrap: false,
             style: TextStyle(
-                fontWeight: FontWeight.bold, fontSize: isDesktop ? 13 : 12.5),
+                fontWeight: FontWeight.w800, fontSize: isDesktop ? 13.5 : 13),
           ),
           style: ElevatedButton.styleFrom(
             backgroundColor: Colors.white,
@@ -3761,6 +3823,10 @@ class _DashboardScreenState extends State<DashboardScreen>
             labelColor: palette.primary,
             unselectedLabelColor: Colors.grey.shade600,
             indicatorColor: palette.primary,
+            labelStyle: TextStyle(
+                fontSize: isDesktop ? 13.5 : 13, fontWeight: FontWeight.w800),
+            unselectedLabelStyle: TextStyle(
+                fontSize: isDesktop ? 13.5 : 13, fontWeight: FontWeight.w600),
             tabs: [
               Tab(text: 'Your Requests (${requestUpdates.length})'),
               Tab(text: 'Your Due Items (${dueUpdates.length})'),
@@ -3838,13 +3904,14 @@ class _DashboardScreenState extends State<DashboardScreen>
         ElevatedButton.icon(
           onPressed: () =>
               _openFacultyBorrowWaiverDialog(context, user, palette),
-          icon: const Icon(Icons.fact_check_outlined, size: 17),
+          icon: const Icon(Icons.fact_check_outlined, size: 17.5),
           label: Text('Borrow Waiver / Request',
               maxLines: 1,
               overflow: TextOverflow.ellipsis,
               softWrap: false,
               style: TextStyle(
-                  fontWeight: FontWeight.bold, fontSize: isDesktop ? 13 : 12.5)),
+                  fontWeight: FontWeight.w800,
+                  fontSize: isDesktop ? 13.5 : 13)),
           style: ElevatedButton.styleFrom(
             backgroundColor: Colors.white,
             foregroundColor: palette.primary,
@@ -3866,12 +3933,14 @@ class _DashboardScreenState extends State<DashboardScreen>
             padding: EdgeInsets.symmetric(
                 horizontal: isDesktop ? 14 : 11, vertical: isDesktop ? 11 : 8),
           ),
-          icon: const Icon(Icons.refresh, size: 16),
+          icon: const Icon(Icons.refresh, size: 16.5),
           label: Text('Refresh',
               maxLines: 1,
               overflow: TextOverflow.ellipsis,
               softWrap: false,
-              style: TextStyle(fontSize: isDesktop ? 13 : 12.5)),
+              style: TextStyle(
+                  fontWeight: FontWeight.w700,
+                  fontSize: isDesktop ? 13.5 : 13)),
         ),
       ],
     );
@@ -3932,7 +4001,9 @@ class _DashboardScreenState extends State<DashboardScreen>
       child: paymentWaiversUnderProf.isEmpty
           ? Text('No broken-item payment waivers under your name.',
               style: TextStyle(
-                  color: Colors.grey.shade600, fontSize: isDesktop ? 13.5 : 13))
+                  color: Colors.grey.shade600,
+                  fontSize: isDesktop ? 14 : 13.5,
+                  fontWeight: FontWeight.w500))
           : Column(
               children: paymentWaiversUnderProf.map((rec) {
                 final canAcknowledge =
@@ -3955,7 +4026,7 @@ class _DashboardScreenState extends State<DashboardScreen>
                         overflow: TextOverflow.ellipsis,
                         softWrap: false,
                         style: TextStyle(
-                            fontSize: 11.5, fontWeight: FontWeight.bold)),
+                            fontSize: 12.5, fontWeight: FontWeight.w800)),
                   );
                 } else if (canConfirmToLabTech) {
                   actionWidget = ElevatedButton(
@@ -3970,7 +4041,7 @@ class _DashboardScreenState extends State<DashboardScreen>
                         overflow: TextOverflow.ellipsis,
                         softWrap: false,
                         style: TextStyle(
-                            fontSize: 11.5, fontWeight: FontWeight.bold)),
+                            fontSize: 12.5, fontWeight: FontWeight.w800)),
                   );
                 } else {
                   actionWidget = _buildBadgePill(
@@ -4000,13 +4071,15 @@ class _DashboardScreenState extends State<DashboardScreen>
                             Text(
                               '${rec.borrowerName} • ${rec.quantity}x ${rec.equipmentName} (${rec.modelCode})',
                               style: const TextStyle(
-                                  fontWeight: FontWeight.bold, fontSize: 13),
+                                  fontWeight: FontWeight.w800, fontSize: 13.5),
                             ),
                             const SizedBox(height: 2),
                             Text(
                               'Stage: ${rec.paymentWaiverStatus}${rec.paymentNote != null ? " • ${rec.paymentNote}" : ""}',
                               style: TextStyle(
-                                  fontSize: 12, color: Colors.grey.shade800),
+                                  fontSize: 12.5,
+                                  color: Colors.grey.shade800,
+                                  fontWeight: FontWeight.w500),
                             ),
                           ],
                         ),
@@ -4052,7 +4125,8 @@ class _DashboardScreenState extends State<DashboardScreen>
             child: Text('No pending waivers.',
                 style: TextStyle(
                     color: Colors.grey.shade600,
-                    fontSize: isDesktop ? 13.5 : 13)),
+                    fontSize: isDesktop ? 14 : 13.5,
+                    fontWeight: FontWeight.w500)),
           )
         : Column(
             children: pendingWaivers.map((rec) {
@@ -4088,13 +4162,15 @@ class _DashboardScreenState extends State<DashboardScreen>
                                 Text(
                                   '${rec.borrowerName} (${rec.borrowerId}) • ${rec.quantity}x ${rec.equipmentName}',
                                   style: const TextStyle(
-                                      fontWeight: FontWeight.bold,
-                                      fontSize: 13.5),
+                                      fontWeight: FontWeight.w800,
+                                      fontSize: 14),
                                 ),
                                 Text(
                                   '${rec.requestMode} • Borrowed ${formatShortDate(rec.borrowDate)} • Due ${formatShortDate(rec.dueDate)} • ${rec.purpose}',
                                   style: TextStyle(
-                                      fontSize: 12, color: Colors.grey.shade700),
+                                      fontSize: 12.5,
+                                      color: Colors.grey.shade700,
+                                      fontWeight: FontWeight.w500),
                                 ),
                               ],
                             ),
@@ -4113,7 +4189,8 @@ class _DashboardScreenState extends State<DashboardScreen>
                           maxLines: 1,
                           overflow: TextOverflow.ellipsis,
                           softWrap: false,
-                          style: TextStyle(fontSize: 12.5)),
+                          style: TextStyle(
+                              fontSize: 13, fontWeight: FontWeight.w800)),
                     ),
                   ],
                 ),
@@ -4295,7 +4372,7 @@ class _DashboardScreenState extends State<DashboardScreen>
       actions: [
         ElevatedButton.icon(
           onPressed: () => _openCatalog(context, palette),
-          icon: const Icon(Icons.grid_view_rounded, size: 17),
+          icon: const Icon(Icons.grid_view_rounded, size: 17.5),
           style: ElevatedButton.styleFrom(
             backgroundColor: Colors.white,
             foregroundColor: palette.primary,
@@ -4307,7 +4384,8 @@ class _DashboardScreenState extends State<DashboardScreen>
               overflow: TextOverflow.ellipsis,
               softWrap: false,
               style: TextStyle(
-                  fontWeight: FontWeight.bold, fontSize: isDesktop ? 13 : 12.5)),
+                  fontWeight: FontWeight.w800,
+                  fontSize: isDesktop ? 13.5 : 13)),
         ),
         OutlinedButton.icon(
           onPressed: () =>
@@ -4318,12 +4396,14 @@ class _DashboardScreenState extends State<DashboardScreen>
             padding: EdgeInsets.symmetric(
                 horizontal: isDesktop ? 15 : 12, vertical: isDesktop ? 11 : 8),
           ),
-          icon: const Icon(Icons.people_alt_outlined, size: 16),
+          icon: const Icon(Icons.people_alt_outlined, size: 16.5),
           label: Text('Members',
               maxLines: 1,
               overflow: TextOverflow.ellipsis,
               softWrap: false,
-              style: TextStyle(fontSize: isDesktop ? 13 : 12.5)),
+              style: TextStyle(
+                  fontWeight: FontWeight.w700,
+                  fontSize: isDesktop ? 13.5 : 13)),
         ),
       ],
     );
@@ -4386,7 +4466,9 @@ class _DashboardScreenState extends State<DashboardScreen>
           ? Text(
               'No teacher-confirmed payment waivers awaiting status update yet.',
               style: TextStyle(
-                  color: Colors.grey.shade600, fontSize: isDesktop ? 13.5 : 13))
+                  color: Colors.grey.shade600,
+                  fontSize: isDesktop ? 14 : 13.5,
+                  fontWeight: FontWeight.w500))
           : Column(
               children: sentWaiversForTech.map((rec) {
                 return Container(
@@ -4412,12 +4494,14 @@ class _DashboardScreenState extends State<DashboardScreen>
                             Text(
                               '${rec.borrowerName} • ${rec.quantity}x ${rec.equipmentName} (${rec.modelCode})',
                               style: const TextStyle(
-                                  fontWeight: FontWeight.bold, fontSize: 13),
+                                  fontWeight: FontWeight.w800, fontSize: 13.5),
                             ),
                             Text(
                               'Confirmed by Prof. ${rec.professorConfirmedBy ?? rec.professorName ?? "Faculty"} • "${rec.paymentNote ?? ""}"',
                               style: TextStyle(
-                                  fontSize: 12, color: Colors.grey.shade800),
+                                  fontSize: 12.5,
+                                  color: Colors.grey.shade800,
+                                  fontWeight: FontWeight.w500),
                             ),
                           ],
                         ),
@@ -4434,7 +4518,7 @@ class _DashboardScreenState extends State<DashboardScreen>
                             overflow: TextOverflow.ellipsis,
                             softWrap: false,
                             style: TextStyle(
-                                fontSize: 11.5, fontWeight: FontWeight.bold)),
+                                fontSize: 12.5, fontWeight: FontWeight.w800)),
                       ),
                     ],
                   ),
@@ -4488,8 +4572,8 @@ class _DashboardScreenState extends State<DashboardScreen>
                         maxLines: 1,
                         overflow: TextOverflow.ellipsis,
                         style: TextStyle(
-                            fontSize: isDesktop ? 13 : 12,
-                            fontWeight: FontWeight.w600),
+                            fontSize: isDesktop ? 13.5 : 13,
+                            fontWeight: FontWeight.w700),
                       ),
                     ),
                   ],
@@ -4505,8 +4589,8 @@ class _DashboardScreenState extends State<DashboardScreen>
                     isDense: true,
                     underline: const SizedBox.shrink(),
                     style: TextStyle(
-                      fontSize: isDesktop ? 12 : 11,
-                      fontWeight: FontWeight.bold,
+                      fontSize: isDesktop ? 12.5 : 12,
+                      fontWeight: FontWeight.w800,
                       color: eq.isBroken
                           ? Colors.redAccent
                           : Colors.teal.shade800,
@@ -4533,8 +4617,8 @@ class _DashboardScreenState extends State<DashboardScreen>
                     isDense: true,
                     underline: const SizedBox.shrink(),
                     style: TextStyle(
-                      fontSize: isDesktop ? 12 : 11,
-                      fontWeight: FontWeight.bold,
+                      fontSize: isDesktop ? 12.5 : 12,
+                      fontWeight: FontWeight.w800,
                       color: availChoice == 'Available'
                           ? Colors.green.shade700
                           : Colors.grey.shade700,
@@ -4579,7 +4663,9 @@ class _DashboardScreenState extends State<DashboardScreen>
       child: awaitingPermit.isEmpty
           ? Text('No pending permit requests.',
               style: TextStyle(
-                  color: Colors.grey.shade600, fontSize: isDesktop ? 13.5 : 13))
+                  color: Colors.grey.shade600,
+                  fontSize: isDesktop ? 14 : 13.5,
+                  fontWeight: FontWeight.w500))
           : Column(
               children: awaitingPermit
                   .map((rec) => _techDetailedCard(
@@ -4594,8 +4680,10 @@ class _DashboardScreenState extends State<DashboardScreen>
                               maxLines: 1,
                               overflow: TextOverflow.ellipsis,
                               softWrap: false,
-                              style:
-                                  TextStyle(color: Colors.white, fontSize: 12)),
+                              style: TextStyle(
+                                  color: Colors.white,
+                                  fontSize: 12.5,
+                                  fontWeight: FontWeight.w800)),
                         ),
                       ))
                   .toList(),
@@ -4618,7 +4706,9 @@ class _DashboardScreenState extends State<DashboardScreen>
       child: outForReturnInspection.isEmpty
           ? Text('No active items currently out.',
               style: TextStyle(
-                  color: Colors.grey.shade600, fontSize: isDesktop ? 13.5 : 13))
+                  color: Colors.grey.shade600,
+                  fontSize: isDesktop ? 14 : 13.5,
+                  fontWeight: FontWeight.w500))
           : Column(
               children: outForReturnInspection.map((rec) {
                 final needsCheck = _isReturnOnHoldOrPendingCheck(rec);
@@ -4648,7 +4738,7 @@ class _DashboardScreenState extends State<DashboardScreen>
                             overflow: TextOverflow.ellipsis,
                             softWrap: false,
                             style: TextStyle(
-                                fontSize: 11.5, fontWeight: FontWeight.bold),
+                                fontSize: 12.5, fontWeight: FontWeight.w800),
                           ),
                         )
                       else
@@ -4673,7 +4763,7 @@ class _DashboardScreenState extends State<DashboardScreen>
                             overflow: TextOverflow.ellipsis,
                             softWrap: false,
                             style: TextStyle(
-                                fontSize: 11.5, fontWeight: FontWeight.bold),
+                                fontSize: 12.5, fontWeight: FontWeight.w800),
                           ),
                         ),
                     ],
@@ -4705,7 +4795,8 @@ class _DashboardScreenState extends State<DashboardScreen>
                   child: ChoiceChip(
                     label: Text(tab,
                         style: TextStyle(
-                            fontSize: 11.5,
+                            fontSize: 12.5,
+                            fontWeight: FontWeight.w700,
                             color: active ? Colors.white : Colors.black87)),
                     selected: active,
                     selectedColor: palette.primary,
@@ -4808,16 +4899,18 @@ class _DashboardScreenState extends State<DashboardScreen>
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           Container(
-            margin: EdgeInsets.only(top: isDesktop ? 7 : 6),
-            width: 6.5,
-            height: 6.5,
+            margin: EdgeInsets.only(top: isDesktop ? 7.5 : 6.5),
+            width: 7,
+            height: 7,
             decoration: BoxDecoration(color: color, shape: BoxShape.circle),
           ),
           const SizedBox(width: 9),
           Expanded(
               child: Text(text,
                   style: TextStyle(
-                      fontSize: isDesktop ? 13.5 : 12.5, height: 1.35))),
+                      fontSize: isDesktop ? 14 : 13,
+                      fontWeight: FontWeight.w500,
+                      height: 1.38))),
         ],
       ),
     );
@@ -4832,7 +4925,9 @@ class _DashboardScreenState extends State<DashboardScreen>
     if (updates.isEmpty) {
       return Text(emptyMessage,
           style: TextStyle(
-              color: Colors.grey.shade600, fontSize: isDesktop ? 13.5 : 12.5));
+              color: Colors.grey.shade600,
+              fontSize: isDesktop ? 14 : 13,
+              fontWeight: FontWeight.w500));
     }
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
@@ -4843,7 +4938,9 @@ class _DashboardScreenState extends State<DashboardScreen>
                 child: Text(
                   '• $item',
                   style: TextStyle(
-                      fontSize: isDesktop ? 13.5 : 12.5, height: 1.35),
+                      fontSize: isDesktop ? 14 : 13,
+                      fontWeight: FontWeight.w600,
+                      height: 1.38),
                 ),
               ))
           .toList(),
@@ -4855,7 +4952,9 @@ class _DashboardScreenState extends State<DashboardScreen>
     if (logs.isEmpty) {
       return Text('No recent updates yet.',
           style: TextStyle(
-              color: Colors.grey.shade600, fontSize: isDesktop ? 13.5 : 12.5));
+              color: Colors.grey.shade600,
+              fontSize: isDesktop ? 14 : 13,
+              fontWeight: FontWeight.w500));
     }
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
@@ -4866,7 +4965,9 @@ class _DashboardScreenState extends State<DashboardScreen>
                 child: Text(
                   '• ${_cleanLogSummary(l)}',
                   style: TextStyle(
-                      fontSize: isDesktop ? 13.5 : 12.5, height: 1.35),
+                      fontSize: isDesktop ? 14 : 13,
+                      fontWeight: FontWeight.w600,
+                      height: 1.38),
                 ),
               ))
           .toList(),
@@ -4926,8 +5027,8 @@ class _DashboardScreenState extends State<DashboardScreen>
                         maxLines: 1,
                         overflow: TextOverflow.ellipsis,
                         style: TextStyle(
-                            fontWeight: FontWeight.bold,
-                            fontSize: 13.5,
+                            fontWeight: FontWeight.w800,
+                            fontSize: 14,
                             color: toBeChecked
                                 ? Colors.deepOrange.shade900
                                 : (overdue
@@ -4940,7 +5041,8 @@ class _DashboardScreenState extends State<DashboardScreen>
                         maxLines: 2,
                         overflow: TextOverflow.ellipsis,
                         style: TextStyle(
-                            fontSize: 12,
+                            fontSize: 12.5,
+                            fontWeight: FontWeight.w500,
                             color: toBeChecked
                                 ? Colors.deepOrange.shade800
                                 : (overdue
@@ -4954,8 +5056,8 @@ class _DashboardScreenState extends State<DashboardScreen>
                           maxLines: 2,
                           overflow: TextOverflow.ellipsis,
                           style: TextStyle(
-                              fontSize: 11.5,
-                              fontWeight: FontWeight.w700,
+                              fontSize: 12,
+                              fontWeight: FontWeight.w800,
                               color: Colors.red.shade800),
                         ),
                       ],
@@ -4997,7 +5099,9 @@ class _DashboardScreenState extends State<DashboardScreen>
     if (records.isEmpty) {
       return Text(emptyText,
           style: TextStyle(
-              color: Colors.grey.shade600, fontSize: isDesktop ? 13.5 : 13));
+              color: Colors.grey.shade600,
+              fontSize: isDesktop ? 14 : 13.5,
+              fontWeight: FontWeight.w500));
     }
 
     return Column(
@@ -5040,7 +5144,8 @@ class _DashboardScreenState extends State<DashboardScreen>
               maxLines: 1,
               overflow: TextOverflow.ellipsis,
               softWrap: false,
-              style: const TextStyle(fontSize: 11.5),
+              style:
+                  const TextStyle(fontSize: 12, fontWeight: FontWeight.w800),
             ),
           );
         } else if (user.role == 'Faculty' &&
@@ -5060,7 +5165,7 @@ class _DashboardScreenState extends State<DashboardScreen>
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
                   softWrap: false,
-                  style: TextStyle(fontSize: 11.5)),
+                  style: TextStyle(fontSize: 12, fontWeight: FontWeight.w800)),
             );
           } else if (r.paymentWaiverStatus == 'Student Payment Confirmed') {
             actionBtn = ElevatedButton(
@@ -5075,7 +5180,7 @@ class _DashboardScreenState extends State<DashboardScreen>
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
                   softWrap: false,
-                  style: TextStyle(fontSize: 11.5)),
+                  style: TextStyle(fontSize: 12, fontWeight: FontWeight.w800)),
             );
           }
         } else if (user.role == 'Lab Technician' &&
@@ -5093,7 +5198,7 @@ class _DashboardScreenState extends State<DashboardScreen>
                 maxLines: 1,
                 overflow: TextOverflow.ellipsis,
                 softWrap: false,
-                style: TextStyle(fontSize: 11.5)),
+                style: TextStyle(fontSize: 12, fontWeight: FontWeight.w800)),
           );
         }
 
@@ -5146,8 +5251,8 @@ class _DashboardScreenState extends State<DashboardScreen>
                     maxLines: 2,
                     overflow: TextOverflow.ellipsis,
                     style: TextStyle(
-                        fontWeight: FontWeight.w600,
-                        fontSize: isDesktop ? 13.5 : 13,
+                        fontWeight: FontWeight.w700,
+                        fontSize: isDesktop ? 14 : 13.5,
                         color:
                             isOverdue ? Colors.red.shade900 : Colors.black87)),
                 const SizedBox(height: 2),
@@ -5156,6 +5261,7 @@ class _DashboardScreenState extends State<DashboardScreen>
                     overflow: TextOverflow.ellipsis,
                     style: TextStyle(
                         fontSize: isDesktop ? 12.5 : 12,
+                        fontWeight: FontWeight.w500,
                         color: isOverdue
                             ? Colors.red.shade800
                             : Colors.grey.shade700)),
@@ -5200,7 +5306,7 @@ class _DashboardScreenState extends State<DashboardScreen>
         mainAxisAlignment: MainAxisAlignment.center,
         children: [
           Container(
-            padding: const EdgeInsets.symmetric(horizontal: 11, vertical: 4.5),
+            padding: const EdgeInsets.symmetric(horizontal: 11.5, vertical: 5),
             decoration: BoxDecoration(
               color: Colors.white.withValues(alpha: 0.2),
               borderRadius: BorderRadius.circular(20),
@@ -5210,8 +5316,8 @@ class _DashboardScreenState extends State<DashboardScreen>
                 overflow: TextOverflow.ellipsis,
                 style: TextStyle(
                     color: Colors.white,
-                    fontSize: isDesktop ? 12 : 11,
-                    fontWeight: FontWeight.w600)),
+                    fontSize: isDesktop ? 12.5 : 11.5,
+                    fontWeight: FontWeight.w700)),
           ),
           SizedBox(height: isDesktop ? 10 : 8),
           Text(title,
@@ -5219,15 +5325,16 @@ class _DashboardScreenState extends State<DashboardScreen>
               overflow: TextOverflow.ellipsis,
               style: TextStyle(
                   color: Colors.white,
-                  fontSize: isDesktop ? 23 : 19,
-                  fontWeight: FontWeight.bold)),
+                  fontSize: isDesktop ? 24.5 : 20,
+                  fontWeight: FontWeight.w800)),
           SizedBox(height: isDesktop ? 6 : 4),
           Text(subtitle,
               maxLines: 3,
               overflow: TextOverflow.ellipsis,
               style: TextStyle(
-                  color: Colors.white.withValues(alpha: 0.94),
-                  fontSize: isDesktop ? 13.5 : 12.5)),
+                  color: Colors.white.withValues(alpha: 0.96),
+                  fontSize: isDesktop ? 14 : 13,
+                  fontWeight: FontWeight.w500)),
           if (actions.isNotEmpty) ...[
             SizedBox(height: isDesktop ? 14 : 12),
             Wrap(spacing: 8, runSpacing: 8, children: actions),
@@ -5263,14 +5370,14 @@ class _DashboardScreenState extends State<DashboardScreen>
               maxLines: 1,
               overflow: TextOverflow.ellipsis,
               style: TextStyle(
-                  fontSize: isDesktop ? 16 : 14.5,
-                  fontWeight: FontWeight.bold)),
+                  fontSize: isDesktop ? 17 : 15,
+                  fontWeight: FontWeight.w800)),
           SizedBox(height: isDesktop ? 12 : 10),
           Row(
             children: [
               Text(centerLabel,
                   style: TextStyle(
-                      fontSize: isDesktop ? 30 : 24,
+                      fontSize: isDesktop ? 32 : 25.5,
                       fontWeight: FontWeight.w800,
                       color: palette.primary)),
               const SizedBox(width: 14),
@@ -5282,8 +5389,8 @@ class _DashboardScreenState extends State<DashboardScreen>
                         maxLines: 2,
                         overflow: TextOverflow.ellipsis,
                         style: TextStyle(
-                            fontSize: isDesktop ? 13.5 : 12.5,
-                            fontWeight: FontWeight.w600)),
+                            fontSize: isDesktop ? 14 : 13,
+                            fontWeight: FontWeight.w700)),
                     const SizedBox(height: 7),
                     ClipRRect(
                       borderRadius: BorderRadius.circular(8),
@@ -5305,7 +5412,9 @@ class _DashboardScreenState extends State<DashboardScreen>
               maxLines: 2,
               overflow: TextOverflow.ellipsis,
               style: TextStyle(
-                  fontSize: isDesktop ? 13 : 12, color: Colors.grey.shade700)),
+                  fontSize: isDesktop ? 13 : 12.5,
+                  color: Colors.grey.shade700,
+                  fontWeight: FontWeight.w500)),
         ],
       ),
     );
@@ -5358,14 +5467,14 @@ class _DashboardScreenState extends State<DashboardScreen>
               overflow: TextOverflow.ellipsis,
               style: TextStyle(
                   color: Colors.grey.shade700,
-                  fontSize: isDesktop ? 13 : 11.5,
-                  fontWeight: FontWeight.w600)),
+                  fontSize: isDesktop ? 13.5 : 12,
+                  fontWeight: FontWeight.w700)),
           SizedBox(height: isDesktop ? 5 : 3),
           Text(value,
               maxLines: 1,
               overflow: TextOverflow.ellipsis,
               style: TextStyle(
-                  fontSize: isDesktop ? 23 : 18,
+                  fontSize: isDesktop ? 24.5 : 19.5,
                   fontWeight: FontWeight.w800,
                   color: palette.primary)),
           SizedBox(height: isDesktop ? 4 : 2),
@@ -5374,7 +5483,8 @@ class _DashboardScreenState extends State<DashboardScreen>
               overflow: TextOverflow.ellipsis,
               style: TextStyle(
                   color: Colors.grey.shade600,
-                  fontSize: isDesktop ? 12.5 : 11)),
+                  fontSize: isDesktop ? 12.5 : 11.5,
+                  fontWeight: FontWeight.w500)),
         ],
       ),
     );
@@ -5410,8 +5520,8 @@ class _DashboardScreenState extends State<DashboardScreen>
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
                   style: TextStyle(
-                      fontSize: isDesktop ? 16 : 14.5,
-                      fontWeight: FontWeight.bold)),
+                      fontSize: isDesktop ? 17 : 15,
+                      fontWeight: FontWeight.w800)),
               ?trailing,
             ],
           ),
@@ -5532,11 +5642,14 @@ class _EquipmentCatalogScreenState extends State<_EquipmentCatalogScreen> {
                   Text(
                     eq.name,
                     style: const TextStyle(
-                        fontSize: 18, fontWeight: FontWeight.bold),
+                        fontSize: 19, fontWeight: FontWeight.w800),
                   ),
                   Text(
                     '${eq.category} • ${eq.location}',
-                    style: TextStyle(fontSize: 12.5, color: Colors.grey.shade700),
+                    style: TextStyle(
+                        fontSize: 13,
+                        color: Colors.grey.shade700,
+                        fontWeight: FontWeight.w600),
                   ),
                   const SizedBox(height: 8),
                   Wrap(
@@ -5562,11 +5675,14 @@ class _EquipmentCatalogScreenState extends State<_EquipmentCatalogScreen> {
                   ),
                   const SizedBox(height: 12),
                   const Text('Purpose',
-                      style:
-                          TextStyle(fontWeight: FontWeight.bold, fontSize: 13.5)),
+                      style: TextStyle(
+                          fontWeight: FontWeight.w800, fontSize: 14)),
                   const SizedBox(height: 3),
                   Text(eq.description,
-                      style: const TextStyle(fontSize: 13, height: 1.35)),
+                      style: const TextStyle(
+                          fontSize: 13.5,
+                          fontWeight: FontWeight.w500,
+                          height: 1.35)),
                   const SizedBox(height: 10),
                   Container(
                     width: double.infinity,
@@ -5579,7 +5695,9 @@ class _EquipmentCatalogScreenState extends State<_EquipmentCatalogScreen> {
                     child: Text(
                       'Safety: ${eq.safetyNote}',
                       style: TextStyle(
-                          fontSize: 12, color: Colors.amber.shade900),
+                          fontSize: 12.5,
+                          color: Colors.amber.shade900,
+                          fontWeight: FontWeight.w600),
                     ),
                   ),
                   const SizedBox(height: 10),
@@ -5628,7 +5746,7 @@ class _EquipmentCatalogScreenState extends State<_EquipmentCatalogScreen> {
                                     ? 'Borrow / Reserve (Max $remainingItem)'
                                     : 'Quota Reached (Max 3/item • 8 total)',
                                 style: const TextStyle(
-                                    fontWeight: FontWeight.bold, fontSize: 12.5),
+                                    fontWeight: FontWeight.w800, fontSize: 13),
                               ),
                               style: ElevatedButton.styleFrom(
                                 backgroundColor: widget.palette.primary,
@@ -5657,7 +5775,8 @@ class _EquipmentCatalogScreenState extends State<_EquipmentCatalogScreen> {
                               },
                               icon: const Icon(
                                   Icons.notifications_active_outlined),
-                              label: const Text('Notify Me When Ready'),
+                              label: const Text('Notify Me When Ready',
+                                  style: TextStyle(fontWeight: FontWeight.w800)),
                               style: OutlinedButton.styleFrom(
                                 padding:
                                     const EdgeInsets.symmetric(vertical: 11),
@@ -5702,7 +5821,9 @@ class _EquipmentCatalogScreenState extends State<_EquipmentCatalogScreen> {
           appBar: AppBar(
             backgroundColor: widget.palette.primary,
             foregroundColor: Colors.white,
-            title: Text('$labName • Equipment'),
+            title: Text('$labName • Equipment',
+                style: const TextStyle(
+                    fontSize: 18, fontWeight: FontWeight.w800)),
           ),
           body: Column(
             children: [
@@ -5714,6 +5835,8 @@ class _EquipmentCatalogScreenState extends State<_EquipmentCatalogScreen> {
                   children: [
                     TextField(
                       onChanged: (v) => setState(() => _searchQuery = v),
+                      style: const TextStyle(
+                          fontSize: 13.5, fontWeight: FontWeight.w500),
                       decoration: InputDecoration(
                         hintText: 'Search equipment name, code, or purpose...',
                         prefixIcon: const Icon(Icons.search),
@@ -5737,7 +5860,8 @@ class _EquipmentCatalogScreenState extends State<_EquipmentCatalogScreen> {
                             child: ChoiceChip(
                               label: Text(cat,
                                   style: TextStyle(
-                                      fontSize: 12,
+                                      fontSize: 12.5,
+                                      fontWeight: FontWeight.w700,
                                       color: selected
                                           ? Colors.white
                                           : Colors.black87)),
@@ -5823,8 +5947,8 @@ class _EquipmentCatalogScreenState extends State<_EquipmentCatalogScreen> {
                                   maxLines: 1,
                                   overflow: TextOverflow.ellipsis,
                                   style: const TextStyle(
-                                      fontWeight: FontWeight.bold,
-                                      fontSize: 13.5),
+                                      fontWeight: FontWeight.w800,
+                                      fontSize: 14.5),
                                 ),
                                 const SizedBox(height: 2),
                                 Text(
@@ -5834,8 +5958,8 @@ class _EquipmentCatalogScreenState extends State<_EquipmentCatalogScreen> {
                                   maxLines: 1,
                                   overflow: TextOverflow.ellipsis,
                                   style: TextStyle(
-                                    fontSize: 11.5,
-                                    fontWeight: FontWeight.w600,
+                                    fontSize: 12.5,
+                                    fontWeight: FontWeight.w700,
                                     color: eq.isBroken
                                         ? Colors.redAccent
                                         : widget.palette.secondary,
