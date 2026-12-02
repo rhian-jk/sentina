@@ -165,7 +165,7 @@ class _ReturnDialogState extends State<ReturnDialog> {
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
                     DropdownButtonFormField<BorrowRecord>(
-                      value: _selectedRecord ?? active.first,
+                      initialValue: _selectedRecord ?? active.first,
                       isExpanded: true,
                       decoration: InputDecoration(
                         labelText: 'Borrowed Item',
@@ -196,7 +196,7 @@ class _ReturnDialogState extends State<ReturnDialog> {
                       children: [
                         Expanded(
                           child: DropdownButtonFormField<int>(
-                            value: _returnQty.clamp(
+                            initialValue: _returnQty.clamp(
                                 1,
                                 (_selectedRecord?.remainingToReturn ?? 1)
                                     .clamp(1, 8)),
@@ -225,7 +225,7 @@ class _ReturnDialogState extends State<ReturnDialog> {
                         const SizedBox(width: 10),
                         Expanded(
                           child: DropdownButtonFormField<String>(
-                            value: _condition,
+                            initialValue: _condition,
                             isExpanded: true,
                             decoration: InputDecoration(
                               labelText: 'Condition',

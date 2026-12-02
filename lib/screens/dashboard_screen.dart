@@ -2261,7 +2261,7 @@ class _DashboardScreenState extends State<DashboardScreen> {
                       ),
                       const SizedBox(height: 6),
                       DropdownButtonFormField<String>(
-                        value: nextStatus,
+                        initialValue: nextStatus,
                         isExpanded: true,
                         decoration: InputDecoration(
                           isDense: true,
@@ -2552,7 +2552,7 @@ class _DashboardScreenState extends State<DashboardScreen> {
                       ),
                       const SizedBox(height: 6),
                       DropdownButtonFormField<String>(
-                        value: selectedCondition,
+                        initialValue: selectedCondition,
                         isExpanded: true,
                         decoration: InputDecoration(
                           isDense: true,
@@ -2604,7 +2604,7 @@ class _DashboardScreenState extends State<DashboardScreen> {
                         ),
                         const SizedBox(height: 6),
                         DropdownButtonFormField<String>(
-                          value: followUpAction,
+                          initialValue: followUpAction,
                           isExpanded: true,
                           decoration: InputDecoration(
                             isDense: true,
@@ -5077,7 +5077,7 @@ class _DashboardScreenState extends State<DashboardScreen> {
             runSpacing: 6,
             crossAxisAlignment: WrapCrossAlignment.center,
             children: [
-              if (trailingAction != null) trailingAction,
+              ?trailingAction,
               _buildBadgePill(badgeText, badgeColor),
             ],
           ),
@@ -5306,7 +5306,7 @@ class _DashboardScreenState extends State<DashboardScreen> {
                   style: TextStyle(
                       fontSize: isDesktop ? 16 : 14.5,
                       fontWeight: FontWeight.bold)),
-              if (trailing != null) trailing,
+              ?trailing,
             ],
           ),
           SizedBox(height: isDesktop ? 11 : 8),
