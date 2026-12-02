@@ -323,6 +323,58 @@ void notifyInventoryChanged() {
   inventoryRevision.value++;
 }
 
+final Map<String, int> labIdByName = {
+  'Medical Lab': 1,
+  'Computer Lab': 2,
+  'Culinary Lab': 3,
+};
+
+final Map<int, String> labNameById = {
+  1: 'Medical Lab',
+  2: 'Computer Lab',
+  3: 'Culinary Lab',
+};
+
+Future<void> syncLabsAndEquipmentFromSupabase(dynamic client) async {
+  try {
+    final labsRows = await client.from('labs').select('id, name');
+    if (labsRows is List) {
+      labIdByName.clear();
+      labNameById.clear();
+      for (final row in labsRows) {
+        if (row is Map<String, dynamic>) {
+          final id = row['id'] as int?;
+          final name = (row['name'] as String?)?.trim() ?? '';
+          if (id != null && name.isNotEmpty) {
+            labIdByName[name] = id;
+            labNameById[id] = name;
+          }
+        }
+      }
+    }
+
+    final eqRows = await client.from('equipment').select('*');
+    if (eqRows is List && eqRows.isNotEmpty) {
+      final fetched = <Equipment>[];
+      for (final row in eqRows) {
+        if (row is Map<String, dynamic>) {
+          final labId = row['lab_id'] as int?;
+          final labName = labNameById[labId] ?? 'Medical Lab';
+          fetched.add(Equipment.fromMap(row, labName: labName));
+        }
+      }
+      if (fetched.isNotEmpty) {
+        globalEquipmentList
+          ..clear()
+          ..addAll(fetched);
+        notifyInventoryChanged();
+      }
+    }
+  } catch (_) {
+    // Keep existing in-memory list if fetch fails or RLS blocks anon access
+  }
+}
+
 String getEquipmentImagePath(String equipmentId, {String? fallbackPath}) {
   final found = globalEquipmentList.cast<Equipment?>().firstWhere(
         (e) => e!.id == equipmentId,
