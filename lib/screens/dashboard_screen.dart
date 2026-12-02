@@ -256,11 +256,21 @@ class _DashboardScreenState extends State<DashboardScreen>
     return DateTime.now();
   }
 
+  void _safeNotifyAndRefresh({bool syncServer = false}) {
+    notifyInventoryChanged();
+    if (mounted) {
+      setState(() {});
+    }
+    if (syncServer) {
+      unawaited(_refreshFromSupabase());
+    }
+  }
+
   @override
   void initState() {
     super.initState();
     WidgetsBinding.instance.addObserver(this);
-    _refreshFromSupabase();
+    unawaited(_refreshFromSupabase());
     _subscribeToRealtime();
     _startFallbackPolling();
   }
@@ -270,7 +280,7 @@ class _DashboardScreenState extends State<DashboardScreen>
     WidgetsBinding.instance.removeObserver(this);
     _pollingTimer?.cancel();
     if (_realtimeChannel != null) {
-      _db.removeChannel(_realtimeChannel!);
+      unawaited(_db.removeChannel(_realtimeChannel!));
       _realtimeChannel = null;
     }
     super.dispose();
@@ -279,15 +289,15 @@ class _DashboardScreenState extends State<DashboardScreen>
   @override
   void didChangeAppLifecycleState(AppLifecycleState state) {
     if (state == AppLifecycleState.resumed) {
-      _refreshFromSupabase();
+      unawaited(_refreshFromSupabase());
     }
   }
 
   void _startFallbackPolling() {
     _pollingTimer?.cancel();
-    _pollingTimer = Timer.periodic(const Duration(seconds: 4), (_) {
+    _pollingTimer = Timer.periodic(const Duration(seconds: 3), (_) {
       if (mounted) {
-        _refreshFromSupabase();
+        unawaited(_refreshFromSupabase());
       }
     });
   }
@@ -295,7 +305,7 @@ class _DashboardScreenState extends State<DashboardScreen>
   void _subscribeToRealtime() {
     try {
       if (_realtimeChannel != null) {
-        _db.removeChannel(_realtimeChannel!);
+        unawaited(_db.removeChannel(_realtimeChannel!));
       }
 
       _realtimeChannel = _db
@@ -306,7 +316,7 @@ class _DashboardScreenState extends State<DashboardScreen>
             schema: 'public',
             table: 'equipment',
             callback: (_) {
-              if (mounted) _refreshFromSupabase();
+              if (mounted) unawaited(_refreshFromSupabase());
             },
           )
           .onPostgresChanges(
@@ -314,7 +324,7 @@ class _DashboardScreenState extends State<DashboardScreen>
             schema: 'public',
             table: 'borrow_records',
             callback: (_) {
-              if (mounted) _refreshFromSupabase();
+              if (mounted) unawaited(_refreshFromSupabase());
             },
           )
           .onPostgresChanges(
@@ -322,7 +332,7 @@ class _DashboardScreenState extends State<DashboardScreen>
             schema: 'public',
             table: 'notifications',
             callback: (_) {
-              if (mounted) _refreshFromSupabase();
+              if (mounted) unawaited(_refreshFromSupabase());
             },
           )
           .onPostgresChanges(
@@ -330,7 +340,7 @@ class _DashboardScreenState extends State<DashboardScreen>
             schema: 'public',
             table: 'audit_logs',
             callback: (_) {
-              if (mounted) _refreshFromSupabase();
+              if (mounted) unawaited(_refreshFromSupabase());
             },
           )
           .onPostgresChanges(
@@ -338,7 +348,7 @@ class _DashboardScreenState extends State<DashboardScreen>
             schema: 'public',
             table: 'users',
             callback: (_) {
-              if (mounted) _refreshFromSupabase();
+              if (mounted) unawaited(_refreshFromSupabase());
             },
           )
           .subscribe((status, [error]) {
@@ -492,17 +502,17 @@ class _DashboardScreenState extends State<DashboardScreen>
         ..clear()
         ..addAll(fetchedBorrows);
 
+      notifyInventoryChanged();
       if (mounted) {
         setState(() {});
       }
-      notifyInventoryChanged();
     } catch (e) {
       debugPrint('Error refreshing from Supabase: $e');
     } finally {
       _isRefreshing = false;
       if (_pendingRefresh && mounted) {
         _pendingRefresh = false;
-        _refreshFromSupabase();
+        unawaited(_refreshFromSupabase());
       }
     }
   }
@@ -545,7 +555,7 @@ class _DashboardScreenState extends State<DashboardScreen>
     } catch (_) {}
   }
 
-  Future<void> _persistNotificationAndAudit({
+  void _persistNotificationAndAudit({
     required String targetUserId,
     String? targetRole,
     String? targetProfessorEmail,
@@ -556,7 +566,7 @@ class _DashboardScreenState extends State<DashboardScreen>
     required String actorRole,
     required String actionType,
     required String auditSummary,
-  }) async {
+  }) {
     addNotification(
       targetUserId: targetUserId,
       targetRole: targetRole,
@@ -574,25 +584,21 @@ class _DashboardScreenState extends State<DashboardScreen>
     );
 
     final labId = labIdByName[labName] ?? 1;
-    try {
-      await _db.from('notifications').insert({
-        'target_role': targetRole,
-        'lab_id': labId,
-        'title': notifTitle,
-        'message': notifMessage,
-        'is_read': false,
-        'created_at': DateTime.now().toIso8601String(),
-      });
-    } catch (_) {}
+    unawaited(_db.from('notifications').insert({
+      'target_role': targetRole,
+      'lab_id': labId,
+      'title': notifTitle,
+      'message': notifMessage,
+      'is_read': false,
+      'created_at': DateTime.now().toIso8601String(),
+    }).catchError((_) {}));
 
-    try {
-      await _db.from('audit_logs').insert({
-        'lab_id': labId,
-        'action_type': actionType,
-        'summary': auditSummary,
-        'created_at': DateTime.now().toIso8601String(),
-      });
-    } catch (_) {}
+    unawaited(_db.from('audit_logs').insert({
+      'lab_id': labId,
+      'action_type': actionType,
+      'summary': auditSummary,
+      'created_at': DateTime.now().toIso8601String(),
+    }).catchError((_) {}));
   }
 
   _RoleThemePalette _paletteForRole(String role) {
@@ -768,7 +774,7 @@ class _DashboardScreenState extends State<DashboardScreen>
                     labSettings.notifyOnConditionChange = condAlerts;
                     labSettings.autoConfirmReservedSlots = autoReserved;
                     Navigator.pop(ctx);
-                    notifyInventoryChanged();
+                    _safeNotifyAndRefresh();
                     ScaffoldMessenger.of(context).showSnackBar(
                       const SnackBar(content: Text('Settings saved.')),
                     );
@@ -1066,7 +1072,7 @@ class _DashboardScreenState extends State<DashboardScreen>
       notifyWaitlistForEquipment(eq.id, eq.availableStock);
     }
 
-    _persistEquipmentToSupabase(eq);
+    unawaited(_persistEquipmentToSupabase(eq));
 
     _persistNotificationAndAudit(
       targetUserId: 'ALL_FACULTY_AND_STUDENTS',
@@ -1085,7 +1091,7 @@ class _DashboardScreenState extends State<DashboardScreen>
           '${tech.fullName} set ${eq.name} (${eq.modelCode}) availability to $choice.',
     );
 
-    notifyInventoryChanged();
+    _safeNotifyAndRefresh(syncServer: true);
     ScaffoldMessenger.of(context).showSnackBar(
       SnackBar(
         content: Text('${eq.name} set to $choice.'),
@@ -1245,7 +1251,7 @@ class _DashboardScreenState extends State<DashboardScreen>
       notifyWaitlistForEquipment(eq.id, eq.availableStock);
     }
 
-    _persistEquipmentToSupabase(eq);
+    unawaited(_persistEquipmentToSupabase(eq));
 
     final countLabel = (isBroken || isNeedsCleaning) && affectedCount > 0
         ? ' ($affectedCount unit${affectedCount > 1 ? 's' : ''})'
@@ -1270,7 +1276,7 @@ class _DashboardScreenState extends State<DashboardScreen>
           '${tech.fullName} set ${eq.name} (${eq.modelCode})$countLabel condition to $newCondition.',
     );
 
-    notifyInventoryChanged();
+    _safeNotifyAndRefresh(syncServer: true);
     ScaffoldMessenger.of(context).showSnackBar(
       SnackBar(
         content: Text('Updated ${eq.name}$countLabel condition: $newCondition'),
@@ -1444,7 +1450,7 @@ class _DashboardScreenState extends State<DashboardScreen>
     rec.labPermitted = true;
     rec.status = 'Borrowed';
 
-    _persistBorrowRecordToSupabase(rec);
+    unawaited(_persistBorrowRecordToSupabase(rec));
     _persistNotificationAndAudit(
       targetUserId: rec.borrowerId,
       labName: rec.labName,
@@ -1458,7 +1464,7 @@ class _DashboardScreenState extends State<DashboardScreen>
           'Approved by $approverLabel: ${rec.quantity}x ${rec.equipmentName} for ${rec.borrowerName} (${rec.requestMode}, Due ${formatShortDate(rec.dueDate)}).',
     );
 
-    notifyInventoryChanged();
+    _safeNotifyAndRefresh(syncServer: true);
     ScaffoldMessenger.of(context).showSnackBar(
       SnackBar(
         content: Text('Approved by $approverLabel (${rec.borrowerName}).'),
@@ -1594,7 +1600,7 @@ class _DashboardScreenState extends State<DashboardScreen>
                     showDialog(
                       context: context,
                       builder: (_) => WaiverDialog(record: rec),
-                    );
+                    ).then((_) => _safeNotifyAndRefresh(syncServer: true));
                   },
                   style: ElevatedButton.styleFrom(
                     backgroundColor: palette.primary,
@@ -1801,7 +1807,7 @@ class _DashboardScreenState extends State<DashboardScreen>
                         showDialog(
                           context: context,
                           builder: (_) => const BorrowDialog(),
-                        );
+                        ).then((_) => _safeNotifyAndRefresh(syncServer: true));
                       },
                       icon: const Icon(Icons.send_rounded, size: 16),
                       label: const Text('Continue to Borrow Form'),
@@ -2007,7 +2013,7 @@ class _DashboardScreenState extends State<DashboardScreen>
                         if (studentConfirmedPayment &&
                             isProfAcknowledgedOrBeyond) {
                           rec.paymentWaiverStatus = 'Student Payment Confirmed';
-                          _persistBorrowRecordToSupabase(rec);
+                          unawaited(_persistBorrowRecordToSupabase(rec));
                           _persistNotificationAndAudit(
                             targetUserId: 'FACULTY_MATCH',
                             targetRole: 'Faculty',
@@ -2026,7 +2032,7 @@ class _DashboardScreenState extends State<DashboardScreen>
                           if (rec.paymentWaiverStatus != 'Prof Acknowledged') {
                             rec.paymentWaiverStatus = 'Sent to Prof';
                           }
-                          _persistBorrowRecordToSupabase(rec);
+                          unawaited(_persistBorrowRecordToSupabase(rec));
                           _persistNotificationAndAudit(
                             targetUserId: 'FACULTY_MATCH',
                             targetRole: 'Faculty',
@@ -2044,8 +2050,8 @@ class _DashboardScreenState extends State<DashboardScreen>
                         }
 
                         final messenger = ScaffoldMessenger.of(context);
-                        notifyInventoryChanged();
                         Navigator.pop(ctx);
+                        _safeNotifyAndRefresh(syncServer: true);
                         messenger.showSnackBar(
                           SnackBar(
                             content: Text(
@@ -2084,7 +2090,7 @@ class _DashboardScreenState extends State<DashboardScreen>
     rec.paymentWaiverStatus = 'Prof Acknowledged';
     rec.paymentWaiverUpdatedAt = DateTime.now();
 
-    _persistBorrowRecordToSupabase(rec);
+    unawaited(_persistBorrowRecordToSupabase(rec));
     _persistNotificationAndAudit(
       targetUserId: rec.borrowerId,
       labName: rec.labName,
@@ -2098,7 +2104,7 @@ class _DashboardScreenState extends State<DashboardScreen>
           'Prof. ${prof.fullName} acknowledged ${rec.borrowerName}\'s payment waiver for ${rec.equipmentName} (pending student "Payment Confirmed" before Lab Tech).',
     );
 
-    notifyInventoryChanged();
+    _safeNotifyAndRefresh(syncServer: true);
     ScaffoldMessenger.of(context).showSnackBar(
       SnackBar(
         content: Text(
@@ -2118,7 +2124,7 @@ class _DashboardScreenState extends State<DashboardScreen>
     rec.paymentWaiverUpdatedAt = DateTime.now();
     rec.status = 'Pending Final Return Check';
 
-    _persistBorrowRecordToSupabase(rec);
+    unawaited(_persistBorrowRecordToSupabase(rec));
     _persistNotificationAndAudit(
       targetUserId: 'LAB_TECH',
       targetRole: 'Lab Technician',
@@ -2133,7 +2139,7 @@ class _DashboardScreenState extends State<DashboardScreen>
           'Prof. ${prof.fullName} confirmed ${rec.borrowerName}\'s payment waiver for ${rec.equipmentName} and sent it to Lab Technician.',
     );
 
-    notifyInventoryChanged();
+    _safeNotifyAndRefresh(syncServer: true);
     ScaffoldMessenger.of(context).showSnackBar(
       SnackBar(
         content: Text(
@@ -2240,7 +2246,7 @@ class _DashboardScreenState extends State<DashboardScreen>
                       ),
                       const SizedBox(height: 6),
                       DropdownButtonFormField<String>(
-                        initialValue: nextStatus,
+                        value: nextStatus,
                         isExpanded: true,
                         decoration: InputDecoration(
                           isDense: true,
@@ -2301,7 +2307,7 @@ class _DashboardScreenState extends State<DashboardScreen>
                           _finalizeReturnAfterPayment(context, rec, tech);
                         } else {
                           rec.status = nextStatus;
-                          _persistBorrowRecordToSupabase(rec);
+                          unawaited(_persistBorrowRecordToSupabase(rec));
                           _persistNotificationAndAudit(
                             targetUserId: rec.borrowerId,
                             labName: rec.labName,
@@ -2314,7 +2320,7 @@ class _DashboardScreenState extends State<DashboardScreen>
                             auditSummary:
                                 '${tech.fullName} updated ${rec.borrowerName}\'s ${rec.equipmentName} status to "$nextStatus"${note.isNotEmpty ? " • Lab Technician Note: $note" : ""}.',
                           );
-                          notifyInventoryChanged();
+                          _safeNotifyAndRefresh(syncServer: true);
                           ScaffoldMessenger.of(context).showSnackBar(
                             SnackBar(
                                 content: Text(
@@ -2353,7 +2359,7 @@ class _DashboardScreenState extends State<DashboardScreen>
     rec.status = 'Returned';
 
     final eq = globalEquipmentList.cast<Equipment?>().firstWhere(
-          (e) => e!.id == rec.equipmentId,
+          (e) => e != null && e.id == rec.equipmentId,
           orElse: () => null,
         );
     if (eq != null) {
@@ -2365,10 +2371,10 @@ class _DashboardScreenState extends State<DashboardScreen>
         eq.status = 'Available';
         notifyWaitlistForEquipment(eq.id, eq.availableStock);
       }
-      _persistEquipmentToSupabase(eq);
+      unawaited(_persistEquipmentToSupabase(eq));
     }
 
-    _persistBorrowRecordToSupabase(rec);
+    unawaited(_persistBorrowRecordToSupabase(rec));
     _persistNotificationAndAudit(
       targetUserId: rec.borrowerId,
       labName: rec.labName,
@@ -2382,7 +2388,7 @@ class _DashboardScreenState extends State<DashboardScreen>
           '${tech.fullName} marked ${rec.borrowerName}\'s ${rec.equipmentName} as "Returned" (Waiver: ${rec.paymentWaiverStatus}).',
     );
 
-    notifyInventoryChanged();
+    _safeNotifyAndRefresh(syncServer: true);
     ScaffoldMessenger.of(context).showSnackBar(
       SnackBar(
         content: Text('${rec.equipmentName} is now marked Returned.'),
@@ -2531,7 +2537,7 @@ class _DashboardScreenState extends State<DashboardScreen>
                       ),
                       const SizedBox(height: 6),
                       DropdownButtonFormField<String>(
-                        initialValue: selectedCondition,
+                        value: selectedCondition,
                         isExpanded: true,
                         decoration: InputDecoration(
                           isDense: true,
@@ -2583,7 +2589,7 @@ class _DashboardScreenState extends State<DashboardScreen>
                         ),
                         const SizedBox(height: 6),
                         DropdownButtonFormField<String>(
-                          initialValue: followUpAction,
+                          value: followUpAction,
                           isExpanded: true,
                           decoration: InputDecoration(
                             isDense: true,
@@ -2704,7 +2710,7 @@ class _DashboardScreenState extends State<DashboardScreen>
         : rec.remainingToReturn;
 
     final eq = globalEquipmentList.cast<Equipment?>().firstWhere(
-          (e) => e!.id == rec.equipmentId,
+          (e) => e != null && e.id == rec.equipmentId,
           orElse: () => null,
         );
     if (eq != null && isBroken && actionStatus == 'Requires payment') {
@@ -2720,10 +2726,10 @@ class _DashboardScreenState extends State<DashboardScreen>
       rec.returnedQuantity =
           (rec.returnedQuantity + qtyAffected).clamp(0, rec.quantity);
       rec.pendingReturnQuantity = 0;
-      _persistEquipmentToSupabase(eq);
+      unawaited(_persistEquipmentToSupabase(eq));
     }
 
-    _persistBorrowRecordToSupabase(rec);
+    unawaited(_persistBorrowRecordToSupabase(rec));
 
     final noteLabel = 'Lab Technician Note: ${rec.techNote}';
     _persistNotificationAndAudit(
@@ -2739,7 +2745,7 @@ class _DashboardScreenState extends State<DashboardScreen>
           '${tech.fullName} set ${rec.borrowerName}\'s ${rec.equipmentName} return to "$actionStatus" (Claimed: $declaredCond, Found: $inspectedCondition) • $noteLabel.',
     );
 
-    notifyInventoryChanged();
+    _safeNotifyAndRefresh(syncServer: true);
     ScaffoldMessenger.of(context).showSnackBar(
       SnackBar(
         content: Text(
@@ -2783,7 +2789,7 @@ class _DashboardScreenState extends State<DashboardScreen>
     rec.status = rec.remainingToReturn == 0 ? 'Returned' : 'Partially Returned';
 
     final eq = globalEquipmentList.cast<Equipment?>().firstWhere(
-          (e) => e!.id == rec.equipmentId,
+          (e) => e != null && e.id == rec.equipmentId,
           orElse: () => null,
         );
     if (eq != null) {
@@ -2808,10 +2814,10 @@ class _DashboardScreenState extends State<DashboardScreen>
       } else {
         eq.status = 'Unavailable';
       }
-      _persistEquipmentToSupabase(eq);
+      unawaited(_persistEquipmentToSupabase(eq));
     }
 
-    _persistBorrowRecordToSupabase(rec);
+    unawaited(_persistBorrowRecordToSupabase(rec));
 
     final noteSuffix = note.isNotEmpty ? ' • Lab Technician Note: $note' : '';
     _persistNotificationAndAudit(
@@ -2829,7 +2835,7 @@ class _DashboardScreenState extends State<DashboardScreen>
           '${tech.fullName} approved return of $qtyToReturn x ${rec.equipmentName} from ${rec.borrowerName} as "${rec.status}" ($condition${hasConditionDiscrepancy ? ", Claimed: $priorDeclared" : ""})$noteSuffix.',
     );
 
-    notifyInventoryChanged();
+    _safeNotifyAndRefresh(syncServer: true);
     ScaffoldMessenger.of(context).showSnackBar(
       SnackBar(
         content: Text(
@@ -3183,10 +3189,13 @@ class _DashboardScreenState extends State<DashboardScreen>
                         ],
                         if (user.role != 'Lab Technician')
                           ElevatedButton.icon(
-                            onPressed: () => showDialog(
-                              context: context,
-                              builder: (_) => const ReturnDialog(),
-                            ),
+                            onPressed: () async {
+                              await showDialog(
+                                context: context,
+                                builder: (_) => const ReturnDialog(),
+                              );
+                              _safeNotifyAndRefresh(syncServer: true);
+                            },
                             icon: const Icon(Icons.assignment_return,
                                 size: 16, color: Colors.white),
                             label: Text(
@@ -3524,10 +3533,13 @@ class _DashboardScreenState extends State<DashboardScreen>
       actions: [
         ElevatedButton.icon(
           onPressed: remainingQuota > 0
-              ? () => showDialog(
+              ? () async {
+                  await showDialog(
                     context: context,
                     builder: (_) => const BorrowDialog(),
-                  )
+                  );
+                  _safeNotifyAndRefresh(syncServer: true);
+                }
               : null,
           icon: const Icon(Icons.add_circle_outline, size: 17),
           label: Text(
@@ -3826,7 +3838,7 @@ class _DashboardScreenState extends State<DashboardScreen>
         ),
         OutlinedButton.icon(
           onPressed: () {
-            _refreshFromSupabase();
+            unawaited(_refreshFromSupabase());
             ScaffoldMessenger.of(context).showSnackBar(
               const SnackBar(
                   content: Text('Refreshing records from Supabase...')),
@@ -5489,13 +5501,22 @@ class _EquipmentCatalogScreenState extends State<_EquipmentCatalogScreen> {
                       child: hasAvailableUnits
                           ? ElevatedButton.icon(
                               onPressed: remainingItem > 0
-                                  ? () {
+                                  ? () async {
                                       Navigator.pop(ctx);
-                                      showDialog(
+                                      await showDialog(
                                         context: context,
                                         builder: (_) =>
                                             BorrowDialog(initialEquipment: eq),
                                       );
+                                      if (mounted) {
+                                        WidgetsBinding.instance
+                                            .addPostFrameCallback((_) {
+                                          if (mounted) {
+                                            notifyInventoryChanged();
+                                            setState(() {});
+                                          }
+                                        });
+                                      }
                                     }
                                   : null,
                               icon: const Icon(Icons.add_shopping_cart,

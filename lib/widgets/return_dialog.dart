@@ -18,12 +18,9 @@ class _ReturnDialogState extends State<ReturnDialog> {
   final _notesController = TextEditingController();
   bool _isSubmitting = false;
 
-  @override
-  void initState() {
-    super.initState();
-    final user = currentUserNotifier.value;
-    final active = globalBorrowHistory.where((r) {
-      if (user == null) return false;
+  List<BorrowRecord> _eligibleRecordsFor(AppUser? user) {
+    if (user == null) return const [];
+    return globalBorrowHistory.where((r) {
       final isOwner = r.borrowerId.toLowerCase() == user.userId.toLowerCase();
       return isOwner &&
           r.status != 'Returned' &&
@@ -32,6 +29,12 @@ class _ReturnDialogState extends State<ReturnDialog> {
           r.status != 'Pending Final Return Check' &&
           r.remainingToReturn > 0;
     }).toList();
+  }
+
+  @override
+  void initState() {
+    super.initState();
+    final active = _eligibleRecordsFor(currentUserNotifier.value);
     if (active.isNotEmpty) {
       _selectedRecord = active.first;
       _returnQty = active.first.remainingToReturn.clamp(1, 3);
@@ -65,7 +68,9 @@ class _ReturnDialogState extends State<ReturnDialog> {
           'tech_note': rec.techNote,
           'status': rec.status,
         }).eq('id', recIdInt);
-      } catch (_) {}
+      } catch (e) {
+        debugPrint('Error updating return status in Supabase: $e');
+      }
     }
 
     final notifTitle = 'Return Submitted — Awaiting Inspection';
@@ -110,15 +115,21 @@ class _ReturnDialogState extends State<ReturnDialog> {
       });
     } catch (_) {}
 
-    notifyInventoryChanged();
     if (!mounted) return;
-    Navigator.pop(context);
-    ScaffoldMessenger.of(context).showSnackBar(
-      SnackBar(
-        content: Text(
-            'Return submitted for ${rec.equipmentName} (On Hold for Lab Tech check).'),
-      ),
-    );
+    final navigator = Navigator.of(context);
+    final messenger = ScaffoldMessenger.of(context);
+    navigator.pop(true);
+
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      notifyInventoryChanged();
+      messenger.showSnackBar(
+        SnackBar(
+          content: Text(
+            'Return submitted for ${rec.equipmentName} (On Hold for Lab Tech check).',
+          ),
+        ),
+      );
+    });
   }
 
   @override
@@ -130,16 +141,19 @@ class _ReturnDialogState extends State<ReturnDialog> {
   @override
   Widget build(BuildContext context) {
     final user = currentUserNotifier.value;
-    final active = globalBorrowHistory.where((r) {
-      if (user == null) return false;
-      final isOwner = r.borrowerId.toLowerCase() == user.userId.toLowerCase();
-      return isOwner &&
-          r.status != 'Returned' &&
-          r.status != 'Waiver Declined' &&
-          r.status != 'On Hold' &&
-          r.status != 'Pending Final Return Check' &&
-          r.remainingToReturn > 0;
-    }).toList();
+    final active = _eligibleRecordsFor(user);
+
+    final currentRec = _isSubmitting
+        ? _selectedRecord
+        : (active.isEmpty
+            ? null
+            : (active.contains(_selectedRecord)
+                ? _selectedRecord
+                : active.first));
+
+    final maxReturnQty =
+        (currentRec?.remainingToReturn ?? 1).clamp(1, 8);
+    final safeReturnQty = _returnQty.clamp(1, maxReturnQty);
 
     return AlertDialog(
       insetPadding: const EdgeInsets.symmetric(horizontal: 14, vertical: 20),
@@ -154,7 +168,7 @@ class _ReturnDialogState extends State<ReturnDialog> {
           maxWidth: 440,
           maxHeight: MediaQuery.sizeOf(context).height * 0.62,
         ),
-        child: active.isEmpty
+        child: currentRec == null
             ? const Text(
                 'You have no active borrowed items eligible for return submission right now.',
                 style: TextStyle(fontSize: 13),
@@ -165,7 +179,7 @@ class _ReturnDialogState extends State<ReturnDialog> {
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
                     DropdownButtonFormField<BorrowRecord>(
-                      initialValue: _selectedRecord ?? active.first,
+                      value: currentRec,
                       isExpanded: true,
                       decoration: InputDecoration(
                         labelText: 'Borrowed Item',
@@ -182,24 +196,24 @@ class _ReturnDialogState extends State<ReturnDialog> {
                                 ),
                               ))
                           .toList(),
-                      onChanged: (val) {
-                        if (val != null) {
-                          setState(() {
-                            _selectedRecord = val;
-                            _returnQty = val.remainingToReturn.clamp(1, 3);
-                          });
-                        }
-                      },
+                      onChanged: _isSubmitting
+                          ? null
+                          : (val) {
+                              if (val != null) {
+                                setState(() {
+                                  _selectedRecord = val;
+                                  _returnQty =
+                                      val.remainingToReturn.clamp(1, 3);
+                                });
+                              }
+                            },
                     ),
                     const SizedBox(height: 10),
                     Row(
                       children: [
                         Expanded(
                           child: DropdownButtonFormField<int>(
-                            initialValue: _returnQty.clamp(
-                                1,
-                                (_selectedRecord?.remainingToReturn ?? 1)
-                                    .clamp(1, 8)),
+                            value: safeReturnQty,
                             isExpanded: true,
                             decoration: InputDecoration(
                               labelText: 'Return Qty',
@@ -208,24 +222,25 @@ class _ReturnDialogState extends State<ReturnDialog> {
                                   borderRadius: BorderRadius.circular(11)),
                             ),
                             items: List.generate(
-                              (_selectedRecord?.remainingToReturn ?? 1)
-                                  .clamp(1, 8),
+                              maxReturnQty,
                               (i) => DropdownMenuItem(
                                 value: i + 1,
                                 child: Text('${i + 1}'),
                               ),
                             ),
-                            onChanged: (val) {
-                              if (val != null) {
-                                setState(() => _returnQty = val);
-                              }
-                            },
+                            onChanged: _isSubmitting
+                                ? null
+                                : (val) {
+                                    if (val != null) {
+                                      setState(() => _returnQty = val);
+                                    }
+                                  },
                           ),
                         ),
                         const SizedBox(width: 10),
                         Expanded(
                           child: DropdownButtonFormField<String>(
-                            initialValue: _condition,
+                            value: _condition,
                             isExpanded: true,
                             decoration: InputDecoration(
                               labelText: 'Condition',
@@ -244,11 +259,13 @@ class _ReturnDialogState extends State<ReturnDialog> {
                                   value: 'Broken / Damaged',
                                   child: Text('Broken / Damaged')),
                             ],
-                            onChanged: (val) {
-                              if (val != null) {
-                                setState(() => _condition = val);
-                              }
-                            },
+                            onChanged: _isSubmitting
+                                ? null
+                                : (val) {
+                                    if (val != null) {
+                                      setState(() => _condition = val);
+                                    }
+                                  },
                           ),
                         ),
                       ],
@@ -256,6 +273,7 @@ class _ReturnDialogState extends State<ReturnDialog> {
                     const SizedBox(height: 10),
                     TextField(
                       controller: _notesController,
+                      enabled: !_isSubmitting,
                       maxLines: 2,
                       decoration: InputDecoration(
                         labelText: 'Notes (Optional)',
@@ -273,7 +291,7 @@ class _ReturnDialogState extends State<ReturnDialog> {
           onPressed: _isSubmitting ? null : () => Navigator.pop(context),
           child: const Text('Cancel'),
         ),
-        if (active.isNotEmpty)
+        if (currentRec != null)
           ElevatedButton(
             onPressed: _isSubmitting ? null : _submitReturn,
             child: _isSubmitting
