@@ -102,24 +102,24 @@ String _extractGivenName(String fullName) {
 }
 
 bool _recordMatchesFacultyStrict(BorrowRecord rec, AppUser facultyUser) {
-  if (!recordMatchesFaculty(rec, facultyUser)) return false;
-
-  final recEmail = rec.professorEmail?.trim().toLowerCase() ?? '';
+  final recEmail = (rec.professorEmail ?? '').trim().toLowerCase();
   final userEmail = facultyUser.email.trim().toLowerCase();
   if (recEmail.isNotEmpty && userEmail.isNotEmpty) {
     return recEmail == userEmail;
   }
 
-  final recProfName = rec.professorName?.trim().toLowerCase() ?? '';
-  final recGivenName = _extractGivenName(recProfName);
-  final sameNameCount = registeredUsers.where((u) {
-    if (u.role != 'Faculty' || u.labName != facultyUser.labName) return false;
-    final uFull = u.fullName.trim().toLowerCase();
-    final uGiven = _extractGivenName(u.fullName);
-    return uFull == recProfName ||
-        (recGivenName.isNotEmpty && uGiven == recGivenName);
-  }).length;
-  return sameNameCount <= 1;
+  final recProfName = (rec.professorName ?? '').trim().toLowerCase();
+  final userFullName = facultyUser.fullName.trim().toLowerCase();
+  if (recProfName.isNotEmpty && userFullName.isNotEmpty) {
+    if (recProfName == userFullName) return true;
+    final recGivenName = _extractGivenName(recProfName);
+    final userGivenName = _extractGivenName(userFullName);
+    if (recGivenName.isNotEmpty && recGivenName == userGivenName) {
+      return true;
+    }
+  }
+
+  return recordMatchesFaculty(rec, facultyUser);
 }
 
 List<String> _candidateImagePaths(String rawPath) {
@@ -1070,41 +1070,22 @@ class _DashboardScreenState extends State<DashboardScreen> {
 
     _persistEquipmentToSupabase(eq);
 
-    if (labSettings.notifyOnConditionChange) {
-      _persistNotificationAndAudit(
-        targetUserId: 'ALL_FACULTY_AND_STUDENTS',
-        targetRole: 'Student & Faculty',
-        labName: eq.labName,
-        notifTitle: makeAvailable
-            ? 'Equipment Marked Available'
-            : 'Equipment Marked Unavailable',
-        notifMessage: makeAvailable
-            ? '${tech.fullName} set ${eq.name} (${eq.modelCode}) to Available.'
-            : '${tech.fullName} set ${eq.name} (${eq.modelCode}) to Unavailable.',
-        actorName: tech.fullName,
-        actorRole: tech.role,
-        actionType: 'CONDITION',
-        auditSummary:
-            '${tech.fullName} set ${eq.name} (${eq.modelCode}) availability to $choice.',
-      );
-    } else {
-      _persistNotificationAndAudit(
-        targetUserId: 'ALL_FACULTY_AND_STUDENTS',
-        targetRole: 'Student & Faculty',
-        labName: eq.labName,
-        notifTitle: makeAvailable
-            ? 'Equipment Marked Available'
-            : 'Equipment Marked Unavailable',
-        notifMessage: makeAvailable
-            ? '${tech.fullName} set ${eq.name} (${eq.modelCode}) to Available.'
-            : '${tech.fullName} set ${eq.name} (${eq.modelCode}) to Unavailable.',
-        actorName: tech.fullName,
-        actorRole: tech.role,
-        actionType: 'CONDITION',
-        auditSummary:
-            '${tech.fullName} set ${eq.name} (${eq.modelCode}) availability to $choice.',
-      );
-    }
+    _persistNotificationAndAudit(
+      targetUserId: 'ALL_FACULTY_AND_STUDENTS',
+      targetRole: 'Student & Faculty',
+      labName: eq.labName,
+      notifTitle: makeAvailable
+          ? 'Equipment Marked Available'
+          : 'Equipment Marked Unavailable',
+      notifMessage: makeAvailable
+          ? '${tech.fullName} set ${eq.name} (${eq.modelCode}) to Available.'
+          : '${tech.fullName} set ${eq.name} (${eq.modelCode}) to Unavailable.',
+      actorName: tech.fullName,
+      actorRole: tech.role,
+      actionType: 'CONDITION',
+      auditSummary:
+          '${tech.fullName} set ${eq.name} (${eq.modelCode}) availability to $choice.',
+    );
 
     notifyInventoryChanged();
     ScaffoldMessenger.of(context).showSnackBar(
@@ -3028,15 +3009,13 @@ class _DashboardScreenState extends State<DashboardScreen> {
         final pendingWaivers = globalBorrowHistory
             .where((rec) =>
                 user.role == 'Faculty' &&
-                rec.labName == user.labName &&
-                rec.waiverStatus == 'Pending Prof Waiver' &&
+                rec.waiverStatus.trim().toLowerCase() == 'pending prof waiver' &&
                 _recordMatchesFacultyStrict(rec, user))
             .toList();
 
         final studentsUnderProf = globalBorrowHistory
             .where((rec) =>
                 user.role == 'Faculty' &&
-                rec.labName == user.labName &&
                 _recordMatchesFacultyStrict(rec, user))
             .toList();
 
@@ -3846,6 +3825,24 @@ class _DashboardScreenState extends State<DashboardScreen> {
             padding: EdgeInsets.symmetric(
                 horizontal: isDesktop ? 16 : 12, vertical: isDesktop ? 11 : 8),
           ),
+        ),
+        OutlinedButton.icon(
+          onPressed: () {
+            _refreshFromSupabase();
+            ScaffoldMessenger.of(context).showSnackBar(
+              const SnackBar(
+                  content: Text('Refreshing records from Supabase...')),
+            );
+          },
+          style: OutlinedButton.styleFrom(
+            foregroundColor: Colors.white,
+            side: const BorderSide(color: Colors.white70),
+            padding: EdgeInsets.symmetric(
+                horizontal: isDesktop ? 14 : 11, vertical: isDesktop ? 11 : 8),
+          ),
+          icon: const Icon(Icons.refresh, size: 16),
+          label: Text('Refresh',
+              style: TextStyle(fontSize: isDesktop ? 13 : 12.5)),
         ),
       ],
     );

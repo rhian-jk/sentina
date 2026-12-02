@@ -55,8 +55,23 @@ class _BorrowDialogState extends State<BorrowDialog> {
       _selectedEquipment = selectable.first;
     } else if (labItems.isNotEmpty) {
       _selectedEquipment = labItems.first;
-    } else {
+    } else if (globalEquipmentList.isNotEmpty) {
       _selectedEquipment = globalEquipmentList.first;
+    } else {
+      _selectedEquipment = Equipment(
+        id: 'fallback_eq',
+        name: 'Beaker',
+        modelCode: 'SNT-MG01',
+        labName: labName,
+        category: 'General',
+        totalStock: 10,
+        availableStock: 10,
+        location: 'Lab Stockroom',
+        imagePath: 'assets/images/beaker.jpg',
+        safetyNote: 'Handle with care.',
+        specifications: const {},
+        description: 'Standard laboratory equipment.',
+      );
     }
 
     _borrowDate = DateTime.now();
@@ -86,7 +101,9 @@ class _BorrowDialogState extends State<BorrowDialog> {
       setState(() {
         _borrowDate = picked;
         final maxDue = _maxAllowedDueDateFor(_borrowDate);
-        if (_dueDate.isBefore(_borrowDate)) _dueDate = _defaultDueDateFor(_borrowDate);
+        if (_dueDate.isBefore(_borrowDate)) {
+          _dueDate = _defaultDueDateFor(_borrowDate);
+        }
         if (_dueDate.isAfter(maxDue)) _dueDate = maxDue;
         _errorText = null;
       });
@@ -154,7 +171,8 @@ class _BorrowDialogState extends State<BorrowDialog> {
         fetched.add(BorrowRecord(
           id: (r['id'] ?? '').toString(),
           borrowerName: (r['borrower_name'] ?? 'Borrower').toString().trim(),
-          borrowerId: (r['borrower_code'] ?? r['borrower_id'] ?? '').toString().trim(),
+          borrowerId:
+              (r['borrower_code'] ?? r['borrower_id'] ?? '').toString().trim(),
           borrowerRole: (r['borrower_role'] ?? 'Student').toString().trim(),
           labName: labNameById[labId] ?? 'Medical Lab',
           professorName: r['professor_name']?.toString(),
@@ -167,8 +185,10 @@ class _BorrowDialogState extends State<BorrowDialog> {
           returnedQuantity: _parseInt(r['returned_quantity']) ?? 0,
           pendingReturnQuantity: _parseInt(r['pending_return_quantity']) ?? 0,
           borrowDate: _parseDate(r['borrow_date'] ?? r['created_at']),
-          dueDate: _parseDate(r['due_date'] ?? r['borrow_date'] ?? r['created_at']),
-          returnDate: r['return_date'] != null ? _parseDate(r['return_date']) : null,
+          dueDate:
+              _parseDate(r['due_date'] ?? r['borrow_date'] ?? r['created_at']),
+          returnDate:
+              r['return_date'] != null ? _parseDate(r['return_date']) : null,
           returnCondition: r['return_condition']?.toString(),
           techNote: r['tech_note']?.toString(),
           paymentWaiverStatus: (r['payment_waiver_status'] ?? 'None').toString(),
@@ -211,9 +231,11 @@ class _BorrowDialogState extends State<BorrowDialog> {
       return;
     }
 
-    final remainingItem = getRemainingItemQuota(user.userId, _selectedEquipment.id,
+    final remainingItem = getRemainingItemQuota(
+        user.userId, _selectedEquipment.id,
         perItemCap: 3, overallCap: 8);
-    final remainingOverall = getRemainingOverallQuota(user.userId, overallCap: 8);
+    final remainingOverall =
+        getRemainingOverallQuota(user.userId, overallCap: 8);
     final maxAllowedNow = [
       remainingItem,
       remainingOverall,
@@ -221,19 +243,23 @@ class _BorrowDialogState extends State<BorrowDialog> {
     ].reduce((a, b) => a < b ? a : b);
 
     if (maxAllowedNow <= 0) {
-      setState(() => _errorText = 'Quota limit reached or no stock available.');
+      setState(
+          () => _errorText = 'Quota limit reached or no stock available.');
       return;
     }
 
     final qtyToBorrow = _quantity.clamp(1, maxAllowedNow);
-    final startDay = DateTime(_borrowDate.year, _borrowDate.month, _borrowDate.day);
+    final startDay =
+        DateTime(_borrowDate.year, _borrowDate.month, _borrowDate.day);
     final endDay = DateTime(_dueDate.year, _dueDate.month, _dueDate.day);
     if (endDay.isBefore(startDay)) {
-      setState(() => _errorText = 'Return deadline cannot be before borrow date.');
+      setState(
+          () => _errorText = 'Return deadline cannot be before borrow date.');
       return;
     }
     if (endDay.isAfter(_maxAllowedDueDateFor(startDay))) {
-      setState(() => _errorText = 'Max borrow duration is ${user.maxBorrowDays} days.');
+      setState(
+          () => _errorText = 'Max borrow duration is ${user.maxBorrowDays} days.');
       return;
     }
 
@@ -243,8 +269,10 @@ class _BorrowDialogState extends State<BorrowDialog> {
     });
 
     final needsProfWaiver = user.role == 'Student';
-    final waiverStatus = needsProfWaiver ? 'Pending Prof Waiver' : 'Not Required';
-    final initialStatus = needsProfWaiver ? 'Pending Waiver' : 'Pending Lab Permit';
+    final waiverStatus =
+        needsProfWaiver ? 'Pending Prof Waiver' : 'Not Required';
+    final initialStatus =
+        needsProfWaiver ? 'Pending Waiver' : 'Pending Lab Permit';
     final labId = labIdByName[_selectedEquipment.labName] ?? 1;
     final eqDbId = await _resolveEquipmentDbId(_selectedEquipment, labId);
 
@@ -263,6 +291,7 @@ class _BorrowDialogState extends State<BorrowDialog> {
       'quantity': qtyToBorrow,
       'returned_quantity': 0,
       'pending_return_quantity': 0,
+      'payment_waiver_status': 'None',
       'borrow_date': startDay.toIso8601String(),
       'due_date': endDay.toIso8601String(),
       'purpose': purpose,
@@ -273,8 +302,11 @@ class _BorrowDialogState extends State<BorrowDialog> {
     };
 
     try {
-      final inserted =
-          await _db.from('borrow_records').insert(payload).select().maybeSingle();
+      final inserted = await _db
+          .from('borrow_records')
+          .insert(payload)
+          .select()
+          .maybeSingle();
       if (inserted != null && inserted['id'] != null) {
         insertedRecordId = inserted['id'].toString();
       }
@@ -380,13 +412,15 @@ class _BorrowDialogState extends State<BorrowDialog> {
     final profQuery = _professorSearchController.text.trim().toLowerCase();
     final matchingProfessors = profQuery.isEmpty
         ? const <AppUser>[]
-        : registeredUsers
-            .where((u) =>
-                u.role == 'Faculty' &&
-                u.labName == labName &&
-                (u.fullName.toLowerCase().contains(profQuery) ||
-                    u.email.toLowerCase().startsWith(profQuery)))
-            .toList();
+        : registeredUsers.where((u) {
+            final role = u.role.toLowerCase();
+            final uLab = u.labName.toLowerCase();
+            final name = u.fullName.toLowerCase();
+            final email = u.email.toLowerCase();
+            return role == 'faculty' &&
+                uLab == labName.toLowerCase() &&
+                (name.contains(profQuery) || email.contains(profQuery));
+          }).toList();
 
     return AlertDialog(
       insetPadding: const EdgeInsets.symmetric(horizontal: 14, vertical: 20),
@@ -394,11 +428,8 @@ class _BorrowDialogState extends State<BorrowDialog> {
       shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(18)),
       title: const Text('Borrow / Reserve Equipment',
           style: TextStyle(fontSize: 17, fontWeight: FontWeight.bold)),
-      content: ConstrainedBox(
-        constraints: BoxConstraints(
-          maxWidth: 460,
-          maxHeight: MediaQuery.sizeOf(context).height * 0.68,
-        ),
+      content: SizedBox(
+        width: 460,
         child: SingleChildScrollView(
           child: Column(
             mainAxisSize: MainAxisSize.min,
@@ -447,7 +478,8 @@ class _BorrowDialogState extends State<BorrowDialog> {
                             borderRadius: BorderRadius.circular(11)),
                       ),
                       items: const [
-                        DropdownMenuItem(value: 'Urgent', child: Text('Urgent')),
+                        DropdownMenuItem(
+                            value: 'Urgent', child: Text('Urgent')),
                         DropdownMenuItem(
                             value: 'Reserved', child: Text('Reserved')),
                       ],
@@ -474,7 +506,9 @@ class _BorrowDialogState extends State<BorrowDialog> {
                       ),
                       onChanged: maxAllowedNow > 0
                           ? (val) {
-                              if (val != null) setState(() => _quantity = val);
+                              if (val != null) {
+                                setState(() => _quantity = val);
+                              }
                             }
                           : null,
                     ),
@@ -520,34 +554,59 @@ class _BorrowDialogState extends State<BorrowDialog> {
                         borderRadius: BorderRadius.circular(11)),
                   ),
                 ),
-                if (profQuery.isNotEmpty && matchingProfessors.isNotEmpty)
+                if (profQuery.isNotEmpty)
                   Container(
+                    height: 110,
                     margin: const EdgeInsets.only(top: 6),
-                    constraints: const BoxConstraints(maxHeight: 110),
                     decoration: BoxDecoration(
                       border: Border.all(color: Colors.grey.shade300),
                       borderRadius: BorderRadius.circular(10),
                     ),
-                    child: ListView.builder(
-                      shrinkWrap: true,
-                      itemCount: matchingProfessors.length,
-                      itemBuilder: (_, idx) {
-                        final p = matchingProfessors[idx];
-                        return ListTile(
-                          dense: true,
-                          title: Text(p.fullName,
-                              style: const TextStyle(
-                                  fontSize: 12.5, fontWeight: FontWeight.bold)),
-                          subtitle: Text(p.email,
-                              style: const TextStyle(fontSize: 11.5)),
-                          onTap: () => setState(() {
-                            _selectedProfessor = p;
-                            _professorSearchController.text = p.fullName;
-                            _errorText = null;
-                          }),
-                        );
-                      },
-                    ),
+                    child: matchingProfessors.isEmpty
+                        ? Center(
+                            child: Text(
+                              'No professor matches "$profQuery".',
+                              style: TextStyle(
+                                  fontSize: 12, color: Colors.grey.shade600),
+                            ),
+                          )
+                        : ListView.builder(
+                            itemCount: matchingProfessors.length,
+                            itemBuilder: (_, idx) {
+                              final p = matchingProfessors[idx];
+                              return InkWell(
+                                onTap: () => setState(() {
+                                  _selectedProfessor = p;
+                                  _professorSearchController.text = p.fullName;
+                                  _errorText = null;
+                                }),
+                                child: Padding(
+                                  padding: const EdgeInsets.symmetric(
+                                      horizontal: 10, vertical: 7),
+                                  child: Column(
+                                    crossAxisAlignment:
+                                        CrossAxisAlignment.start,
+                                    children: [
+                                      Text(
+                                        p.fullName,
+                                        maxLines: 1,
+                                        overflow: TextOverflow.ellipsis,
+                                        style: const TextStyle(
+                                            fontSize: 12.5,
+                                            fontWeight: FontWeight.bold),
+                                      ),
+                                      Text(
+                                        p.email,
+                                        maxLines: 1,
+                                        overflow: TextOverflow.ellipsis,
+                                        style: const TextStyle(fontSize: 11.5),
+                                      ),
+                                    ],
+                                  ),
+                                ),
+                              );
+                            },
+                          ),
                   ),
               ],
               const SizedBox(height: 10),
