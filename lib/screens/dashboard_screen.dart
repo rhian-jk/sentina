@@ -304,210 +304,143 @@ class _DashboardScreenState extends State<DashboardScreen> {
   }
 
   Future<void> _refreshFromSupabase() async {
-    try {
-      await syncLabsAndEquipmentFromSupabase(_db);
+  try {
+    await syncLabsAndEquipmentFromSupabase(_db);
 
-      final Map<int, Map<String, dynamic>> usersByDbId = {};
-      final Map<String, Map<String, dynamic>> usersByCode = {};
-      final List<dynamic> userRows = await _db.from('users').select('*');
-      final fetchedUsers = <AppUser>[];
+    final Map<int, Map<String, dynamic>> usersByDbId = {};
+    final List<dynamic> userRows = await _db.from('users').select('*');
+    final fetchedUsers = <AppUser>[];
 
-      for (final r in userRows) {
-        if (r is Map<String, dynamic>) {
-          final dbId = _parseInt(r['id']);
-          if (dbId != null) usersByDbId[dbId] = r;
+    for (final r in userRows) {
+      if (r is Map<String, dynamic>) {
+        final dbId = _parseInt(r['id']);
+        if (dbId != null) usersByDbId[dbId] = r;
 
-          final code =
-              ((r['user_code'] ?? r['user_id'] ?? r['id'] ?? '').toString())
-                  .trim();
-          if (code.isNotEmpty) usersByCode[code.toLowerCase()] = r;
-
-          final labId = _parseInt(r['lab_id']);
-          final labName = ((r['lab_name'] as String?) ?? '').trim().isNotEmpty
-              ? (r['lab_name'] as String).trim()
-              : (labNameById[labId] ?? 'Medical Lab');
-          final email = ((r['email'] ?? '').toString()).trim();
-          if (email.isNotEmpty || code.isNotEmpty) {
-            fetchedUsers.add(AppUser(
-              userId: code,
-              fullName: ((r['full_name'] ?? '').toString()).trim(),
-              email: email,
-              password: r['password']?.toString(),
-              role: ((r['role'] ?? 'Student').toString()).trim(),
-              labName: labName,
-              department: r['department']?.toString(),
-              securityPin: r['security_pin']?.toString(),
-            ));
-          }
-        }
-      }
-      if (fetchedUsers.isNotEmpty) {
-        registeredUsers
-          ..clear()
-          ..addAll(fetchedUsers);
-      }
-
-      final Map<int, Equipment> eqByDbId = {};
-      for (final eq in globalEquipmentList) {
-        if (eq.dbId != null) eqByDbId[eq.dbId!] = eq;
-      }
-
-      final List<dynamic> borrowRows =
-          await _db.from('borrow_records').select('*');
-      if (borrowRows.isNotEmpty) {
-        final fetchedBorrows = <BorrowRecord>[];
-        for (final r in borrowRows) {
-          if (r is! Map<String, dynamic>) continue;
-          final borrowerDbId = _parseInt(r['borrower_id']);
-          final borrowerRow =
-              borrowerDbId != null ? usersByDbId[borrowerDbId] : null;
-
-          final profDbId = _parseInt(r['professor_id']);
-          final profRow = profDbId != null ? usersByDbId[profDbId] : null;
-
-          final eqDbIdInt = _parseInt(r['equipment_id']);
-          final eqObj = eqDbIdInt != null ? eqByDbId[eqDbIdInt] : null;
-
-          final labId = _parseInt(r['lab_id']);
-          final labName =
-              labNameById[labId] ?? eqObj?.labName ?? 'Medical Lab';
-
-          final qty = _parseInt(r['quantity']) ?? 1;
-          final returnedQty = _parseInt(r['returned_quantity']) ?? 0;
-          final pendingReturnQty = _parseInt(r['pending_return_quantity']) ?? 0;
-
-          fetchedBorrows.add(BorrowRecord(
-            id: (r['id'] ?? '').toString(),
-            borrowerName: ((r['borrower_name'] ??
-                        borrowerRow?['full_name'] ??
-                        'Borrower')
-                    .toString())
-                .trim(),
-            borrowerId: ((r['borrower_code'] ??
-                        borrowerRow?['user_code'] ??
-                        r['borrower_id'] ??
-                        '')
-                    .toString())
-                .trim(),
-            borrowerRole: ((r['borrower_role'] ??
-                        borrowerRow?['role'] ??
-                        'Student')
-                    .toString())
-                .trim(),
+        final code =
+            ((r['user_code'] ?? r['user_id'] ?? r['id'] ?? '').toString())
+                .trim();
+        final labId = _parseInt(r['lab_id']);
+        final labName = ((r['lab_name'] as String?) ?? '').trim().isNotEmpty
+            ? (r['lab_name'] as String).trim()
+            : (labNameById[labId] ?? 'Medical Lab');
+        final email = ((r['email'] ?? '').toString()).trim();
+        if (email.isNotEmpty || code.isNotEmpty) {
+          fetchedUsers.add(AppUser(
+            userId: code,
+            fullName: ((r['full_name'] ?? '').toString()).trim(),
+            email: email,
+            password: r['password']?.toString(),
+            role: ((r['role'] ?? 'Student').toString()).trim(),
             labName: labName,
-            professorName: (r['professor_name'] ?? profRow?['full_name'])
-                ?.toString(),
-            professorEmail: (r['professor_email'] ?? profRow?['email'])
-                ?.toString(),
-            department: ((r['department'] ??
-                        borrowerRow?['department'] ??
-                        'General')
-                    .toString())
-                .trim(),
-            equipmentId: eqObj?.id ?? (eqDbIdInt?.toString() ?? ''),
-            equipmentName:
-                ((r['equipment_name'] ?? eqObj?.name ?? 'Equipment')
-                        .toString())
-                    .trim(),
-            modelCode:
-                ((r['model_code'] ?? eqObj?.modelCode ?? '').toString()).trim(),
-            quantity: qty,
-            returnedQuantity: returnedQty,
-            pendingReturnQuantity: pendingReturnQty,
-            borrowDate: _parseDate(r['borrow_date'] ?? r['created_at']),
-            dueDate: _parseDate(
-                r['due_date'] ?? r['borrow_date'] ?? r['created_at']),
-            returnDate:
-                r['return_date'] != null ? _parseDate(r['return_date']) : null,
-            returnCondition: r['return_condition']?.toString(),
-            techNote: r['tech_note']?.toString(),
-            paymentWaiverStatus:
-                (r['payment_waiver_status'] ?? 'None').toString(),
-            paymentNote: r['payment_note']?.toString(),
-            paymentWaiverUpdatedAt: r['payment_waiver_updated_at'] != null
-                ? _parseDate(r['payment_waiver_updated_at'])
-                : null,
-            professorConfirmedBy: r['professor_confirmed_by']?.toString(),
-            purpose: (r['purpose'] ?? '').toString(),
-            requestMode: (r['request_mode'] ?? 'Urgent').toString(),
-            waiverStatus: (r['waiver_status'] ?? 'Not Required').toString(),
-            labPermitted: (r['lab_permitted'] as bool?) ?? false,
-            status: (r['status'] ?? 'Pending').toString(),
+            department: r['department']?.toString(),
+            securityPin: r['security_pin']?.toString(),
           ));
         }
-        globalBorrowHistory
-          ..clear()
-          ..addAll(fetchedBorrows);
       }
-
-      final List<dynamic> notifRows =
-          await _db.from('notifications').select('*');
-      if (notifRows.isNotEmpty) {
-        final fetchedNotifs = <AppNotification>[];
-        for (final r in notifRows) {
-          if (r is! Map<String, dynamic>) continue;
-          final targetDbId = _parseInt(r['target_user_id']);
-          final targetUserRow =
-              targetDbId != null ? usersByDbId[targetDbId] : null;
-          final labId = _parseInt(r['lab_id']);
-
-          fetchedNotifs.add(AppNotification(
-            id: (r['id'] ?? '').toString(),
-            targetUserId: ((r['target_user_code'] ??
-                        targetUserRow?['user_code'] ??
-                        r['target_user_id'] ??
-                        'ALL_LAB')
-                    .toString())
-                .trim(),
-            targetRole: r['target_role']?.toString(),
-            targetProfessorEmail: r['target_professor_email']?.toString(),
-            labName: labNameById[labId] ?? 'Medical Lab',
-            title: (r['title'] ?? 'Notification').toString(),
-            message: (r['message'] ?? '').toString(),
-            createdAt: _parseDate(r['created_at']),
-            isRead: (r['is_read'] as bool?) ?? false,
-          ));
-        }
-        globalNotifications
-          ..clear()
-          ..addAll(fetchedNotifs);
-      }
-
-      final List<dynamic> logRows = await _db.from('audit_logs').select('*');
-      if (logRows.isNotEmpty) {
-        final fetchedLogs = <AuditLogEntry>[];
-        for (final r in logRows) {
-          if (r is! Map<String, dynamic>) continue;
-          final actorDbId = _parseInt(r['actor_id']);
-          final actorRow = actorDbId != null ? usersByDbId[actorDbId] : null;
-          final labId = _parseInt(r['lab_id']);
-
-          fetchedLogs.add(AuditLogEntry(
-            id: (r['id'] ?? '').toString(),
-            timestamp: _parseDate(r['created_at']),
-            actorName: ((r['actor_name'] ??
-                        actorRow?['full_name'] ??
-                        'System')
-                    .toString())
-                .trim(),
-            actorRole: ((r['actor_role'] ?? actorRow?['role'] ?? 'System')
-                    .toString())
-                .trim(),
-            labName: labNameById[labId] ?? 'Medical Lab',
-            actionType: (r['action_type'] ?? 'UPDATE').toString(),
-            summary: (r['summary'] ?? '').toString(),
-          ));
-        }
-        globalAuditLogs
-          ..clear()
-          ..addAll(fetchedLogs);
-      }
-
-      notifyInventoryChanged();
-    } catch (_) {
-      // Keep current state if offline or restricted by RLS
     }
-  }
+    if (fetchedUsers.isNotEmpty) {
+      registeredUsers
+        ..clear()
+        ..addAll(fetchedUsers);
+    }
+
+    final Map<int, Equipment> eqByDbId = {};
+    for (final eq in globalEquipmentList) {
+      if (eq.dbId != null) eqByDbId[eq.dbId!] = eq;
+    }
+
+    final List<dynamic> borrowRows =
+        await _db.from('borrow_records').select('*');
+    final fetchedBorrows = <BorrowRecord>[];
+    for (final r in borrowRows) {
+      if (r is! Map<String, dynamic>) continue;
+      final borrowerDbId = _parseInt(r['borrower_id']);
+      final borrowerRow =
+          borrowerDbId != null ? usersByDbId[borrowerDbId] : null;
+
+      final profDbId = _parseInt(r['professor_id']);
+      final profRow = profDbId != null ? usersByDbId[profDbId] : null;
+
+      final eqDbIdInt = _parseInt(r['equipment_id']);
+      final eqObj = eqDbIdInt != null ? eqByDbId[eqDbIdInt] : null;
+
+      final labId = _parseInt(r['lab_id']);
+      final labName =
+          labNameById[labId] ?? eqObj?.labName ?? 'Medical Lab';
+
+      final qty = _parseInt(r['quantity']) ?? 1;
+      final returnedQty = _parseInt(r['returned_quantity']) ?? 0;
+      final pendingReturnQty = _parseInt(r['pending_return_quantity']) ?? 0;
+
+      fetchedBorrows.add(BorrowRecord(
+        id: (r['id'] ?? '').toString(),
+        borrowerName: ((r['borrower_name'] ??
+                    borrowerRow?['full_name'] ??
+                    'Borrower')
+                .toString())
+            .trim(),
+        borrowerId: ((r['borrower_code'] ??
+                    borrowerRow?['user_code'] ??
+                    r['borrower_id'] ??
+                    '')
+                .toString())
+            .trim(),
+        borrowerRole: ((r['borrower_role'] ??
+                    borrowerRow?['role'] ??
+                    'Student')
+                .toString())
+            .trim(),
+        labName: labName,
+        professorName:
+            (r['professor_name'] ?? profRow?['full_name'])?.toString(),
+        professorEmail:
+            (r['professor_email'] ?? profRow?['email'])?.toString(),
+        department: ((r['department'] ??
+                    borrowerRow?['department'] ??
+                    'General')
+                .toString())
+            .trim(),
+        equipmentId: eqObj?.id ?? (eqDbIdInt?.toString() ?? ''),
+        equipmentName:
+            ((r['equipment_name'] ?? eqObj?.name ?? 'Equipment').toString())
+                .trim(),
+        modelCode:
+            ((r['model_code'] ?? eqObj?.modelCode ?? '').toString()).trim(),
+        quantity: qty,
+        returnedQuantity: returnedQty,
+        pendingReturnQuantity: pendingReturnQty,
+        borrowDate: _parseDate(r['borrow_date'] ?? r['created_at']),
+        dueDate:
+            _parseDate(r['due_date'] ?? r['borrow_date'] ?? r['created_at']),
+        returnDate:
+            r['return_date'] != null ? _parseDate(r['return_date']) : null,
+        returnCondition: r['return_condition']?.toString(),
+        techNote: r['tech_note']?.toString(),
+        paymentWaiverStatus:
+            (r['payment_waiver_status'] ?? 'None').toString(),
+        paymentNote: r['payment_note']?.toString(),
+        paymentWaiverUpdatedAt: r['payment_waiver_updated_at'] != null
+            ? _parseDate(r['payment_waiver_updated_at'])
+            : null,
+        professorConfirmedBy: r['professor_confirmed_by']?.toString(),
+        purpose: (r['purpose'] ?? '').toString(),
+        requestMode: (r['request_mode'] ?? 'Urgent').toString(),
+        waiverStatus: (r['waiver_status'] ?? 'Not Required').toString(),
+        labPermitted: (r['lab_permitted'] as bool?) ?? false,
+        status: (r['status'] ?? 'Pending').toString(),
+      ));
+    }
+
+    globalBorrowHistory
+      ..clear()
+      ..addAll(fetchedBorrows);
+
+    if (mounted) {
+      setState(() {});
+    }
+    notifyInventoryChanged();
+  } catch (_) {}
+}
 
   Future<void> _persistEquipmentToSupabase(Equipment eq) async {
     try {
