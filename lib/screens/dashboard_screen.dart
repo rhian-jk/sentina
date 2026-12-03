@@ -529,7 +529,9 @@ class _DashboardScreenState extends State<DashboardScreen>
         'borrowed_stock': eq.borrowedStock,
         'broken_stock': eq.brokenStock,
       }).eq('id', eq.dbId!);
-    } catch (_) {}
+    } catch (e) {
+      debugPrint('Error updating equipment in Supabase: $e');
+    }
   }
 
   Future<void> _persistBorrowRecordToSupabase(BorrowRecord rec) async {
@@ -552,8 +554,12 @@ class _DashboardScreenState extends State<DashboardScreen>
       };
       if (recIdInt != null) {
         await _db.from('borrow_records').update(payload).eq('id', recIdInt);
+      } else {
+        await _db.from('borrow_records').update(payload).eq('id', rec.id);
       }
-    } catch (_) {}
+    } catch (e) {
+      debugPrint('Error updating borrow_records (${rec.id}): $e');
+    }
   }
 
   void _persistNotificationAndAudit({
@@ -2053,7 +2059,7 @@ class _DashboardScreenState extends State<DashboardScreen>
                       child: const Text('Cancel'),
                     ),
                     ElevatedButton.icon(
-                      onPressed: () {
+                      onPressed: () async {
                         final noteText = pledgeController.text.trim().isEmpty
                             ? (studentConfirmedPayment
                                 ? 'Student updated waiver to Payment Confirmed.'
@@ -2066,7 +2072,7 @@ class _DashboardScreenState extends State<DashboardScreen>
                         if (studentConfirmedPayment &&
                             isProfAcknowledgedOrBeyond) {
                           rec.paymentWaiverStatus = 'Student Payment Confirmed';
-                          unawaited(_persistBorrowRecordToSupabase(rec));
+                          await _persistBorrowRecordToSupabase(rec);
                           _persistNotificationAndAudit(
                             targetUserId: 'FACULTY_MATCH',
                             targetRole: 'Faculty',
@@ -2085,7 +2091,7 @@ class _DashboardScreenState extends State<DashboardScreen>
                           if (rec.paymentWaiverStatus != 'Prof Acknowledged') {
                             rec.paymentWaiverStatus = 'Sent to Prof';
                           }
-                          unawaited(_persistBorrowRecordToSupabase(rec));
+                          await _persistBorrowRecordToSupabase(rec);
                           _persistNotificationAndAudit(
                             targetUserId: 'FACULTY_MATCH',
                             targetRole: 'Faculty',
@@ -2102,6 +2108,7 @@ class _DashboardScreenState extends State<DashboardScreen>
                           );
                         }
 
+                        if (!ctx.mounted) return;
                         final messenger = ScaffoldMessenger.of(context);
                         Navigator.pop(ctx);
                         _safeNotifyAndRefresh(syncServer: true);
@@ -2135,15 +2142,15 @@ class _DashboardScreenState extends State<DashboardScreen>
     );
   }
 
-  void _acknowledgeWaiverByProfessor(
+  Future<void> _acknowledgeWaiverByProfessor(
     BuildContext context,
     BorrowRecord rec,
     AppUser prof,
-  ) {
+  ) async {
     rec.paymentWaiverStatus = 'Prof Acknowledged';
     rec.paymentWaiverUpdatedAt = DateTime.now();
 
-    unawaited(_persistBorrowRecordToSupabase(rec));
+    await _persistBorrowRecordToSupabase(rec);
     _persistNotificationAndAudit(
       targetUserId: rec.borrowerId,
       labName: rec.labName,
@@ -2157,6 +2164,7 @@ class _DashboardScreenState extends State<DashboardScreen>
           'Prof. ${prof.fullName} acknowledged ${rec.borrowerName}\'s payment waiver for ${rec.equipmentName} (pending student "Payment Confirmed" before Lab Tech).',
     );
 
+    if (!context.mounted) return;
     _safeNotifyAndRefresh(syncServer: true);
     ScaffoldMessenger.of(context).showSnackBar(
       SnackBar(
@@ -2167,17 +2175,17 @@ class _DashboardScreenState extends State<DashboardScreen>
     );
   }
 
-  void _confirmAndSendWaiverToLabTech(
+  Future<void> _confirmAndSendWaiverToLabTech(
     BuildContext context,
     BorrowRecord rec,
     AppUser prof,
-  ) {
+  ) async {
     rec.paymentWaiverStatus = 'Sent to Lab Tech';
     rec.professorConfirmedBy = prof.fullName;
     rec.paymentWaiverUpdatedAt = DateTime.now();
     rec.status = 'Pending Final Return Check';
 
-    unawaited(_persistBorrowRecordToSupabase(rec));
+    await _persistBorrowRecordToSupabase(rec);
     _persistNotificationAndAudit(
       targetUserId: 'LAB_TECH',
       targetRole: 'Lab Technician',
@@ -2192,6 +2200,7 @@ class _DashboardScreenState extends State<DashboardScreen>
           'Prof. ${prof.fullName} confirmed ${rec.borrowerName}\'s payment waiver for ${rec.equipmentName} and sent it to Lab Technician.',
     );
 
+    if (!context.mounted) return;
     _safeNotifyAndRefresh(syncServer: true);
     ScaffoldMessenger.of(context).showSnackBar(
       SnackBar(
@@ -2354,16 +2363,16 @@ class _DashboardScreenState extends State<DashboardScreen>
                       child: const Text('Cancel'),
                     ),
                     ElevatedButton.icon(
-                      onPressed: () {
+                      onPressed: () async {
                         final note = noteController.text.trim();
                         if (note.isNotEmpty) rec.techNote = note;
                         Navigator.pop(ctx);
 
                         if (nextStatus == 'Returned') {
-                          _finalizeReturnAfterPayment(context, rec, tech);
+                          await _finalizeReturnAfterPayment(context, rec, tech);
                         } else {
                           rec.status = nextStatus;
-                          unawaited(_persistBorrowRecordToSupabase(rec));
+                          await _persistBorrowRecordToSupabase(rec);
                           _persistNotificationAndAudit(
                             targetUserId: rec.borrowerId,
                             labName: rec.labName,
@@ -2376,6 +2385,7 @@ class _DashboardScreenState extends State<DashboardScreen>
                             auditSummary:
                                 '${tech.fullName} updated ${rec.borrowerName}\'s ${rec.equipmentName} status to "$nextStatus"${note.isNotEmpty ? " • Lab Technician Note: $note" : ""}.',
                           );
+                          if (!context.mounted) return;
                           _safeNotifyAndRefresh(syncServer: true);
                           ScaffoldMessenger.of(context).showSnackBar(
                             SnackBar(
@@ -2401,11 +2411,11 @@ class _DashboardScreenState extends State<DashboardScreen>
     );
   }
 
-  void _finalizeReturnAfterPayment(
+  Future<void> _finalizeReturnAfterPayment(
     BuildContext context,
     BorrowRecord rec,
     AppUser tech,
-  ) {
+  ) async {
     final qtyToComplete =
         rec.remainingToReturn > 0 ? rec.remainingToReturn : rec.quantity;
     rec.returnedQuantity =
@@ -2427,10 +2437,10 @@ class _DashboardScreenState extends State<DashboardScreen>
         eq.status = 'Available';
         notifyWaitlistForEquipment(eq.id, eq.availableStock);
       }
-      unawaited(_persistEquipmentToSupabase(eq));
+      await _persistEquipmentToSupabase(eq);
     }
 
-    unawaited(_persistBorrowRecordToSupabase(rec));
+    await _persistBorrowRecordToSupabase(rec);
     _persistNotificationAndAudit(
       targetUserId: rec.borrowerId,
       labName: rec.labName,
@@ -2444,6 +2454,7 @@ class _DashboardScreenState extends State<DashboardScreen>
           '${tech.fullName} marked ${rec.borrowerName}\'s ${rec.equipmentName} as "Returned" (Waiver: ${rec.paymentWaiverStatus}).',
     );
 
+    if (!context.mounted) return;
     _safeNotifyAndRefresh(syncServer: true);
     ScaffoldMessenger.of(context).showSnackBar(
       SnackBar(
@@ -3078,7 +3089,10 @@ class _DashboardScreenState extends State<DashboardScreen>
         final studentsUnderProf = globalBorrowHistory
             .where((rec) =>
                 user.role == 'Faculty' &&
-                _recordMatchesFacultyStrict(rec, user))
+                _recordMatchesFacultyStrict(rec, user) &&
+                rec.status != 'Returned' &&
+                rec.status != 'Waiver Declined' &&
+                rec.paymentWaiverStatus != 'Sent to Lab Tech')
             .toList();
 
         final labRecords = globalBorrowHistory
@@ -3837,8 +3851,10 @@ class _DashboardScreenState extends State<DashboardScreen>
 
     final paymentWaiversUnderProf = studentsUnderProf
         .where((r) =>
-            r.status == 'Requires payment' ||
-            r.paymentWaiverStatus != 'None')
+            r.status != 'Returned' &&
+            r.status != 'Waiver Declined' &&
+            r.paymentWaiverStatus != 'None' &&
+            r.paymentWaiverStatus != 'Sent to Lab Tech')
         .toList();
 
     final facultyActivityUpdates = globalAuditLogs
@@ -4272,7 +4288,9 @@ class _DashboardScreenState extends State<DashboardScreen>
         .toList();
 
     final sentWaiversForTech = labRecords
-        .where((r) => r.paymentWaiverStatus == 'Sent to Lab Tech')
+        .where((r) =>
+            r.status != 'Returned' &&
+            r.paymentWaiverStatus == 'Sent to Lab Tech')
         .toList();
 
     final toBeCheckedCount =
@@ -4617,7 +4635,7 @@ class _DashboardScreenState extends State<DashboardScreen>
         child: SingleChildScrollView(
           child: conditionList,
         ),
-      )
+      ),
     );
 
     final permitCard = _panelCard(
@@ -5505,9 +5523,9 @@ class _DashboardScreenState extends State<DashboardScreen>
         return Row(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            Expanded (flex: 1, child: left),
-            SizedBox (width: gap),
-            Expanded (flex: 1, child: right),
+            Expanded(flex: 1, child: left),
+            SizedBox(width: gap),
+            Expanded(flex: 1, child: right),
           ],
         );
       },
