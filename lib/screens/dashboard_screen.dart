@@ -3107,7 +3107,7 @@ class _DashboardScreenState extends State<DashboardScreen>
                 isDesktop ? 22 : 12,
                 isDesktop ? 16 : 12,
                 isDesktop ? 22 : 12,
-                isDesktop ? 16 : 18,
+                isDesktop ? 20 : 18,
               );
 
               final headerBar = Container(
@@ -3419,6 +3419,8 @@ class _DashboardScreenState extends State<DashboardScreen>
               return Stack(
                 children: [
                   Container(
+                    width: double.infinity,
+                    height: double.infinity,
                     decoration: BoxDecoration(
                       gradient: LinearGradient(
                         begin: Alignment.topLeft,
@@ -3430,46 +3432,25 @@ class _DashboardScreenState extends State<DashboardScreen>
                         ],
                       ),
                     ),
-                    child: isDesktop
-                        ? Column(
-                            crossAxisAlignment: CrossAxisAlignment.stretch,
-                            children: [
-                              headerBar,
-                              Expanded(
-                                child: Padding(
-                                  padding: outerPadding,
-                                  child: Column(
-                                    crossAxisAlignment:
-                                        CrossAxisAlignment.stretch,
-                                    children: [
-                                      if (hasOverdue) overdueBanner,
-                                      Expanded(child: rolePortal),
-                                    ],
-                                  ),
-                                ),
-                              ),
-                            ],
-                          )
-                        : SingleChildScrollView(
-                            physics: const ClampingScrollPhysics(),
+                    child: SingleChildScrollView(
+                      physics: const ClampingScrollPhysics(),
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.stretch,
+                        children: [
+                          headerBar,
+                          Padding(
+                            padding: outerPadding,
                             child: Column(
                               crossAxisAlignment: CrossAxisAlignment.stretch,
                               children: [
-                                headerBar,
-                                Padding(
-                                  padding: outerPadding,
-                                  child: Column(
-                                    crossAxisAlignment:
-                                        CrossAxisAlignment.stretch,
-                                    children: [
-                                      if (hasOverdue) overdueBanner,
-                                      rolePortal,
-                                    ],
-                                  ),
-                                ),
+                                if (hasOverdue) overdueBanner,
+                                rolePortal,
                               ],
                             ),
                           ),
+                        ],
+                      ),
+                    ),
                   ),
                   if (_showNotifBubble)
                     Positioned(
@@ -3682,7 +3663,6 @@ class _DashboardScreenState extends State<DashboardScreen>
     final notesCard = _panelCard(
       palette: palette,
       isDesktop: isDesktop,
-      fillHeight: isDesktop,
       title: 'Student Guide & Payment Waiver Steps',
       trailing: _buildBadgePill('Student Guide', palette.primary),
       child: Column(
@@ -3707,7 +3687,6 @@ class _DashboardScreenState extends State<DashboardScreen>
     final updatesCard = _panelCard(
       palette: palette,
       isDesktop: isDesktop,
-      fillHeight: isDesktop,
       title: 'My Request & Due Updates',
       trailing: _buildBadgePill(
           '${requestUpdates.length + dueUpdates.length} items',
@@ -3723,7 +3702,6 @@ class _DashboardScreenState extends State<DashboardScreen>
     final activeCard = _panelCard(
       palette: palette,
       isDesktop: isDesktop,
-      fillHeight: isDesktop,
       title: 'My Active Borrowed & Reserved Items',
       trailing:
           _buildBadgePill('${activeItems.length} active', palette.primary),
@@ -3740,7 +3718,6 @@ class _DashboardScreenState extends State<DashboardScreen>
     final historyCard = _panelCard(
       palette: palette,
       isDesktop: isDesktop,
-      fillHeight: isDesktop,
       title: 'Lab Taken & Borrowing History',
       trailing: _buildBadgePill('${myRecords.length} total', palette.primary),
       child: _recordsCompactList(
@@ -3753,53 +3730,17 @@ class _DashboardScreenState extends State<DashboardScreen>
       ),
     );
 
-    if (isDesktop) {
-      return Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          IntrinsicHeight(
-            child: Row(
-              crossAxisAlignment: CrossAxisAlignment.stretch,
-              children: [
-                Expanded(child: hero),
-                SizedBox(width: gap),
-                Expanded(child: progress),
-              ],
-            ),
-          ),
-          SizedBox(height: gap),
-          metrics,
-          SizedBox(height: gap),
-          Expanded(
-            flex: 4,
-            child: Row(
-              crossAxisAlignment: CrossAxisAlignment.stretch,
-              children: [
-                Expanded(child: notesCard),
-                SizedBox(width: gap),
-                Expanded(child: updatesCard),
-              ],
-            ),
-          ),
-          SizedBox(height: gap),
-          Expanded(flex: 3, child: activeCard),
-          SizedBox(height: gap),
-          Expanded(flex: 3, child: historyCard),
-        ],
-      );
-    }
-
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        _twoColumnOrStack(left: hero, right: progress),
-        const SizedBox(height: 12),
+        _twoColumnOrStack(left: hero, right: progress, gap: gap),
+        SizedBox(height: gap),
         metrics,
-        const SizedBox(height: 12),
-        _twoColumnOrStack(left: notesCard, right: updatesCard),
-        const SizedBox(height: 12),
+        SizedBox(height: gap),
+        _twoColumnOrStack(left: notesCard, right: updatesCard, gap: gap),
+        SizedBox(height: gap),
         activeCard,
-        const SizedBox(height: 12),
+        SizedBox(height: gap),
         historyCard,
       ],
     );
@@ -3834,7 +3775,7 @@ class _DashboardScreenState extends State<DashboardScreen>
           ),
           const SizedBox(height: 8),
           ConstrainedBox(
-            constraints: BoxConstraints(maxHeight: isDesktop ? 150 : 140),
+            constraints: BoxConstraints(maxHeight: isDesktop ? 165 : 145),
             child: TabBarView(
               children: [
                 SingleChildScrollView(
@@ -3994,7 +3935,6 @@ class _DashboardScreenState extends State<DashboardScreen>
     final paymentWaiverDeskCard = _panelCard(
       palette: palette,
       isDesktop: isDesktop,
-      fillHeight: isDesktop,
       title: 'Broken Item Payment Waiver Authorization',
       trailing: _buildBadgePill(
           '${paymentWaiversUnderProf.length} waivers', palette.primary),
@@ -4049,6 +3989,7 @@ class _DashboardScreenState extends State<DashboardScreen>
                 }
 
                 return Container(
+                  width: double.infinity,
                   margin: const EdgeInsets.only(bottom: 8),
                   padding: const EdgeInsets.all(10),
                   decoration: BoxDecoration(
@@ -4057,35 +3998,52 @@ class _DashboardScreenState extends State<DashboardScreen>
                     border: Border.all(
                         color: palette.primary.withValues(alpha: 0.25)),
                   ),
-                  child: Wrap(
-                    alignment: WrapAlignment.spaceBetween,
-                    crossAxisAlignment: WrapCrossAlignment.center,
-                    spacing: 8,
-                    runSpacing: 8,
-                    children: [
-                      ConstrainedBox(
-                        constraints: const BoxConstraints(maxWidth: 420),
-                        child: Column(
+                  child: LayoutBuilder(
+                    builder: (context, box) {
+                      final isNarrow = box.maxWidth < 460;
+                      final details = Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text(
+                            '${rec.borrowerName} • ${rec.quantity}x ${rec.equipmentName} (${rec.modelCode})',
+                            maxLines: 2,
+                            overflow: TextOverflow.ellipsis,
+                            style: const TextStyle(
+                                fontWeight: FontWeight.w800, fontSize: 13.5),
+                          ),
+                          const SizedBox(height: 2),
+                          Text(
+                            'Stage: ${rec.paymentWaiverStatus}${rec.paymentNote != null ? " • ${rec.paymentNote}" : ""}',
+                            maxLines: 2,
+                            overflow: TextOverflow.ellipsis,
+                            style: TextStyle(
+                                fontSize: 12.5,
+                                color: Colors.grey.shade800,
+                                fontWeight: FontWeight.w500),
+                          ),
+                        ],
+                      );
+
+                      if (isNarrow) {
+                        return Column(
                           crossAxisAlignment: CrossAxisAlignment.start,
                           children: [
-                            Text(
-                              '${rec.borrowerName} • ${rec.quantity}x ${rec.equipmentName} (${rec.modelCode})',
-                              style: const TextStyle(
-                                  fontWeight: FontWeight.w800, fontSize: 13.5),
-                            ),
-                            const SizedBox(height: 2),
-                            Text(
-                              'Stage: ${rec.paymentWaiverStatus}${rec.paymentNote != null ? " • ${rec.paymentNote}" : ""}',
-                              style: TextStyle(
-                                  fontSize: 12.5,
-                                  color: Colors.grey.shade800,
-                                  fontWeight: FontWeight.w500),
-                            ),
+                            details,
+                            const SizedBox(height: 8),
+                            actionWidget,
                           ],
-                        ),
-                      ),
-                      actionWidget,
-                    ],
+                        );
+                      }
+
+                      return Row(
+                        crossAxisAlignment: CrossAxisAlignment.center,
+                        children: [
+                          Expanded(child: details),
+                          const SizedBox(width: 10),
+                          actionWidget,
+                        ],
+                      );
+                    },
                   ),
                 );
               }).toList(),
@@ -4095,7 +4053,6 @@ class _DashboardScreenState extends State<DashboardScreen>
     final studentsCard = _panelCard(
       palette: palette,
       isDesktop: isDesktop,
-      fillHeight: isDesktop,
       title: 'Students Under My Name',
       trailing: _buildBadgePill(
           '${studentsUnderProf.length} records', palette.primary),
@@ -4112,7 +4069,6 @@ class _DashboardScreenState extends State<DashboardScreen>
     final recentUpdatesCard = _panelCard(
       palette: palette,
       isDesktop: isDesktop,
-      fillHeight: isDesktop,
       title: 'Borrow & Waiver Updates',
       trailing: _buildBadgePill(
           '${facultyActivityUpdates.length} latest', palette.secondary),
@@ -4131,6 +4087,7 @@ class _DashboardScreenState extends State<DashboardScreen>
         : Column(
             children: pendingWaivers.map((rec) {
               return Container(
+                width: double.infinity,
                 margin: const EdgeInsets.only(bottom: 8),
                 padding: const EdgeInsets.all(11),
                 decoration: BoxDecoration(
@@ -4139,46 +4096,41 @@ class _DashboardScreenState extends State<DashboardScreen>
                   border:
                       Border.all(color: palette.primary.withValues(alpha: 0.2)),
                 ),
-                child: Wrap(
-                  alignment: WrapAlignment.spaceBetween,
-                  crossAxisAlignment: WrapCrossAlignment.center,
-                  spacing: 10,
-                  runSpacing: 8,
-                  children: [
-                    ConstrainedBox(
-                      constraints: const BoxConstraints(maxWidth: 380),
-                      child: Row(
-                        children: [
-                          _buildEquipmentPhoto(
-                            getEquipmentImagePath(rec.equipmentId),
-                            width: 60,
-                            height: 60,
+                child: LayoutBuilder(
+                  builder: (context, box) {
+                    final isNarrow = box.maxWidth < 460;
+                    final infoRow = Row(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        _buildEquipmentPhoto(
+                          getEquipmentImagePath(rec.equipmentId),
+                          width: 60,
+                          height: 60,
+                        ),
+                        const SizedBox(width: 10),
+                        Expanded(
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              Text(
+                                '${rec.borrowerName} (${rec.borrowerId}) • ${rec.quantity}x ${rec.equipmentName}',
+                                style: const TextStyle(
+                                    fontWeight: FontWeight.w800, fontSize: 14),
+                              ),
+                              Text(
+                                '${rec.requestMode} • Borrowed ${formatShortDate(rec.borrowDate)} • Due ${formatShortDate(rec.dueDate)} • ${rec.purpose}',
+                                style: TextStyle(
+                                    fontSize: 12.5,
+                                    color: Colors.grey.shade700,
+                                    fontWeight: FontWeight.w500),
+                              ),
+                            ],
                           ),
-                          const SizedBox(width: 10),
-                          Expanded(
-                            child: Column(
-                              crossAxisAlignment: CrossAxisAlignment.start,
-                              children: [
-                                Text(
-                                  '${rec.borrowerName} (${rec.borrowerId}) • ${rec.quantity}x ${rec.equipmentName}',
-                                  style: const TextStyle(
-                                      fontWeight: FontWeight.w800,
-                                      fontSize: 14),
-                                ),
-                                Text(
-                                  '${rec.requestMode} • Borrowed ${formatShortDate(rec.borrowDate)} • Due ${formatShortDate(rec.dueDate)} • ${rec.purpose}',
-                                  style: TextStyle(
-                                      fontSize: 12.5,
-                                      color: Colors.grey.shade700,
-                                      fontWeight: FontWeight.w500),
-                                ),
-                              ],
-                            ),
-                          ),
-                        ],
-                      ),
-                    ),
-                    ElevatedButton(
+                        ),
+                      ],
+                    );
+
+                    final reviewBtn = ElevatedButton(
                       onPressed: () =>
                           _openFacultyWaiverReviewDialog(context, rec, palette),
                       style: ElevatedButton.styleFrom(
@@ -4191,8 +4143,28 @@ class _DashboardScreenState extends State<DashboardScreen>
                           softWrap: false,
                           style: TextStyle(
                               fontSize: 13, fontWeight: FontWeight.w800)),
-                    ),
-                  ],
+                    );
+
+                    if (isNarrow) {
+                      return Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          infoRow,
+                          const SizedBox(height: 8),
+                          reviewBtn,
+                        ],
+                      );
+                    }
+
+                    return Row(
+                      crossAxisAlignment: CrossAxisAlignment.center,
+                      children: [
+                        Expanded(child: infoRow),
+                        const SizedBox(width: 10),
+                        reviewBtn,
+                      ],
+                    );
+                  },
                 ),
               );
             }).toList(),
@@ -4201,7 +4173,6 @@ class _DashboardScreenState extends State<DashboardScreen>
     final pendingWaiversCard = _panelCard(
       palette: palette,
       isDesktop: isDesktop,
-      fillHeight: isDesktop,
       title: 'Pending Student Waiver Requests',
       trailing: _buildBadgePill(
           '${pendingWaivers.length} pending', _statusBadgeColor('Pending')),
@@ -4211,7 +4182,6 @@ class _DashboardScreenState extends State<DashboardScreen>
     final myFacultyRecordsCard = _panelCard(
       palette: palette,
       isDesktop: isDesktop,
-      fillHeight: isDesktop,
       title: 'My Faculty Borrowing Records',
       trailing:
           _buildBadgePill('${myRecords.length} records', palette.secondary),
@@ -4225,73 +4195,31 @@ class _DashboardScreenState extends State<DashboardScreen>
       ),
     );
 
-    if (isDesktop) {
-      return Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          IntrinsicHeight(
-            child: Row(
-              crossAxisAlignment: CrossAxisAlignment.stretch,
-              children: [
-                Expanded(child: hero),
-                SizedBox(width: gap),
-                Expanded(child: progress),
-              ],
-            ),
-          ),
-          SizedBox(height: gap),
-          metrics,
-          SizedBox(height: gap),
-          Expanded(
-            flex: 3,
-            child: Row(
-              crossAxisAlignment: CrossAxisAlignment.stretch,
-              children: [
-                Expanded(child: paymentWaiverDeskCard),
-                SizedBox(width: gap),
-                Expanded(child: studentsCard),
-              ],
-            ),
-          ),
-          SizedBox(height: gap),
-          Expanded(
-            flex: 6,
-            child: Row(
-              crossAxisAlignment: CrossAxisAlignment.stretch,
-              children: [
-                Expanded(child: recentUpdatesCard),
-                SizedBox(width: gap),
-                Expanded(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.stretch,
-                    children: [
-                      Expanded(child: pendingWaiversCard),
-                      SizedBox(height: gap),
-                      Expanded(child: myFacultyRecordsCard),
-                    ],
-                  ),
-                ),
-              ],
-            ),
-          ),
-        ],
-      );
-    }
-
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        _twoColumnOrStack(left: hero, right: progress),
-        const SizedBox(height: 12),
+        _twoColumnOrStack(left: hero, right: progress, gap: gap),
+        SizedBox(height: gap),
         metrics,
-        const SizedBox(height: 12),
-        paymentWaiverDeskCard,
-        const SizedBox(height: 12),
-        _twoColumnOrStack(left: studentsCard, right: recentUpdatesCard),
-        const SizedBox(height: 12),
-        pendingWaiversCard,
-        const SizedBox(height: 12),
-        myFacultyRecordsCard,
+        SizedBox(height: gap),
+        _twoColumnOrStack(
+          left: paymentWaiverDeskCard,
+          right: studentsCard,
+          gap: gap,
+        ),
+        SizedBox(height: gap),
+        _twoColumnOrStack(
+          left: recentUpdatesCard,
+          right: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              pendingWaiversCard,
+              SizedBox(height: gap),
+              myFacultyRecordsCard,
+            ],
+          ),
+          gap: gap,
+        ),
       ],
     );
   }
@@ -4458,7 +4386,6 @@ class _DashboardScreenState extends State<DashboardScreen>
     final confirmedWaiversCard = _panelCard(
       palette: palette,
       isDesktop: isDesktop,
-      fillHeight: isDesktop,
       title: 'Confirmed Payment Waivers (From Professors)',
       trailing: _buildBadgePill(
           '${sentWaiversForTech.length} ready', palette.primary),
@@ -4472,6 +4399,7 @@ class _DashboardScreenState extends State<DashboardScreen>
           : Column(
               children: sentWaiversForTech.map((rec) {
                 return Container(
+                  width: double.infinity,
                   margin: const EdgeInsets.only(bottom: 8),
                   padding: const EdgeInsets.all(10),
                   decoration: BoxDecoration(
@@ -4480,33 +4408,27 @@ class _DashboardScreenState extends State<DashboardScreen>
                     border: Border.all(
                         color: palette.primary.withValues(alpha: 0.25)),
                   ),
-                  child: Wrap(
-                    alignment: WrapAlignment.spaceBetween,
-                    crossAxisAlignment: WrapCrossAlignment.center,
-                    spacing: 8,
-                    runSpacing: 8,
-                    children: [
-                      ConstrainedBox(
-                        constraints: const BoxConstraints(maxWidth: 420),
-                        child: Column(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: [
-                            Text(
-                              '${rec.borrowerName} • ${rec.quantity}x ${rec.equipmentName} (${rec.modelCode})',
-                              style: const TextStyle(
-                                  fontWeight: FontWeight.w800, fontSize: 13.5),
-                            ),
-                            Text(
-                              'Confirmed by Prof. ${rec.professorConfirmedBy ?? rec.professorName ?? "Faculty"} • "${rec.paymentNote ?? ""}"',
-                              style: TextStyle(
-                                  fontSize: 12.5,
-                                  color: Colors.grey.shade800,
-                                  fontWeight: FontWeight.w500),
-                            ),
-                          ],
-                        ),
-                      ),
-                      ElevatedButton(
+                  child: LayoutBuilder(
+                    builder: (context, box) {
+                      final isNarrow = box.maxWidth < 460;
+                      final info = Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text(
+                            '${rec.borrowerName} • ${rec.quantity}x ${rec.equipmentName} (${rec.modelCode})',
+                            style: const TextStyle(
+                                fontWeight: FontWeight.w800, fontSize: 13.5),
+                          ),
+                          Text(
+                            'Confirmed by Prof. ${rec.professorConfirmedBy ?? rec.professorName ?? "Faculty"} • "${rec.paymentNote ?? ""}"',
+                            style: TextStyle(
+                                fontSize: 12.5,
+                                color: Colors.grey.shade800,
+                                fontWeight: FontWeight.w500),
+                          ),
+                        ],
+                      );
+                      final btn = ElevatedButton(
                         onPressed: () => _openLabTechWaiverActionDialog(
                             context, rec, user, palette),
                         style: ElevatedButton.styleFrom(
@@ -4519,8 +4441,22 @@ class _DashboardScreenState extends State<DashboardScreen>
                             softWrap: false,
                             style: TextStyle(
                                 fontSize: 12.5, fontWeight: FontWeight.w800)),
-                      ),
-                    ],
+                      );
+                      if (isNarrow) {
+                        return Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [info, const SizedBox(height: 8), btn],
+                        );
+                      }
+                      return Row(
+                        crossAxisAlignment: CrossAxisAlignment.center,
+                        children: [
+                          Expanded(child: info),
+                          const SizedBox(width: 10),
+                          btn,
+                        ],
+                      );
+                    },
                   ),
                 );
               }).toList(),
@@ -4530,7 +4466,6 @@ class _DashboardScreenState extends State<DashboardScreen>
     final notesCard = _panelCard(
       palette: palette,
       isDesktop: isDesktop,
-      fillHeight: isDesktop,
       title: 'All Lab Updates & Operations Notes',
       trailing:
           _buildBadgePill('${recentUpdates.length} latest', palette.primary),
@@ -4552,34 +4487,28 @@ class _DashboardScreenState extends State<DashboardScreen>
         final availChoice = _availabilityChoiceValue(eq);
         return Padding(
           padding: const EdgeInsets.only(bottom: 8),
-          child: Wrap(
-            alignment: WrapAlignment.spaceBetween,
-            crossAxisAlignment: WrapCrossAlignment.center,
-            spacing: 8,
-            runSpacing: 6,
-            children: [
-              ConstrainedBox(
-                constraints: const BoxConstraints(maxWidth: 260),
-                child: Row(
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
-                    _buildEquipmentPhoto(eq.imagePath,
-                        width: 42, height: 42, pad: 3),
-                    const SizedBox(width: 8),
-                    Expanded(
-                      child: Text(
-                        '${eq.name} (${eq.availableStock}/${eq.totalStock})',
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
-                        style: TextStyle(
-                            fontSize: isDesktop ? 13.5 : 13,
-                            fontWeight: FontWeight.w700),
-                      ),
+          child: LayoutBuilder(
+            builder: (context, box) {
+              final isNarrow = box.maxWidth < 460;
+              final leftItem = Row(
+                children: [
+                  _buildEquipmentPhoto(eq.imagePath,
+                      width: 42, height: 42, pad: 3),
+                  const SizedBox(width: 8),
+                  Expanded(
+                    child: Text(
+                      '${eq.name} (${eq.availableStock}/${eq.totalStock})',
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: TextStyle(
+                          fontSize: isDesktop ? 13.5 : 13,
+                          fontWeight: FontWeight.w700),
                     ),
-                  ],
-                ),
-              ),
-              Wrap(
+                  ),
+                ],
+              );
+
+              final dropdowns = Wrap(
                 spacing: 6,
                 runSpacing: 6,
                 crossAxisAlignment: WrapCrossAlignment.center,
@@ -4636,8 +4565,28 @@ class _DashboardScreenState extends State<DashboardScreen>
                     },
                   ),
                 ],
-              ),
-            ],
+              );
+
+              if (isNarrow) {
+                return Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    leftItem,
+                    const SizedBox(height: 6),
+                    dropdowns,
+                  ],
+                );
+              }
+
+              return Row(
+                crossAxisAlignment: CrossAxisAlignment.center,
+                children: [
+                  Expanded(child: leftItem),
+                  const SizedBox(width: 8),
+                  dropdowns,
+                ],
+              );
+            },
           ),
         );
       }).toList(),
@@ -4646,7 +4595,6 @@ class _DashboardScreenState extends State<DashboardScreen>
     final conditionCard = _panelCard(
       palette: palette,
       isDesktop: isDesktop,
-      fillHeight: isDesktop,
       title: 'Equipment Condition & Stock Editor',
       trailing:
           _buildBadgePill('Live Stock Control', Colors.teal.shade700),
@@ -4656,7 +4604,6 @@ class _DashboardScreenState extends State<DashboardScreen>
     final permitCard = _panelCard(
       palette: palette,
       isDesktop: isDesktop,
-      fillHeight: isDesktop,
       title: 'Requests Awaiting Permit',
       trailing: _buildBadgePill(
           '${awaitingPermit.length} pending', _statusBadgeColor('Pending')),
@@ -4693,7 +4640,6 @@ class _DashboardScreenState extends State<DashboardScreen>
     final returnCheckCard = _panelCard(
       palette: palette,
       isDesktop: isDesktop,
-      fillHeight: isDesktop,
       title: 'Return Waiver & Condition Check',
       trailing: _buildBadgePill(
         toBeCheckedCount > 0
@@ -4776,7 +4722,6 @@ class _DashboardScreenState extends State<DashboardScreen>
     final summaryCard = _panelCard(
       palette: palette,
       isDesktop: isDesktop,
-      fillHeight: isDesktop,
       title: 'Lab Records Matrix ($_techFilterTab)',
       trailing: _buildBadgePill(
           '${filteredSummaryRecords.length} records', palette.primary),
@@ -4818,76 +4763,30 @@ class _DashboardScreenState extends State<DashboardScreen>
       ),
     );
 
-    if (isDesktop) {
-      return Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          IntrinsicHeight(
-            child: Row(
-              crossAxisAlignment: CrossAxisAlignment.stretch,
-              children: [
-                Expanded(child: hero),
-                SizedBox(width: gap),
-                Expanded(child: progress),
-              ],
-            ),
-          ),
-          SizedBox(height: gap),
-          metrics,
-          SizedBox(height: gap),
-          Expanded(
-            flex: 4,
-            child: Row(
-              crossAxisAlignment: CrossAxisAlignment.stretch,
-              children: [
-                Expanded(child: confirmedWaiversCard),
-                SizedBox(width: gap),
-                Expanded(child: notesCard),
-              ],
-            ),
-          ),
-          SizedBox(height: gap),
-          Expanded(
-            flex: 4,
-            child: Row(
-              crossAxisAlignment: CrossAxisAlignment.stretch,
-              children: [
-                Expanded(child: permitCard),
-                SizedBox(width: gap),
-                Expanded(child: returnCheckCard),
-              ],
-            ),
-          ),
-          SizedBox(height: gap),
-          Expanded(
-            flex: 4,
-            child: Row(
-              crossAxisAlignment: CrossAxisAlignment.stretch,
-              children: [
-                Expanded(child: conditionCard),
-                SizedBox(width: gap),
-                Expanded(child: summaryCard),
-              ],
-            ),
-          ),
-        ],
-      );
-    }
-
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        _twoColumnOrStack(left: hero, right: progress),
-        const SizedBox(height: 12),
+        _twoColumnOrStack(left: hero, right: progress, gap: gap),
+        SizedBox(height: gap),
         metrics,
-        const SizedBox(height: 12),
-        confirmedWaiversCard,
-        const SizedBox(height: 12),
-        _twoColumnOrStack(left: notesCard, right: conditionCard),
-        const SizedBox(height: 12),
-        _twoColumnOrStack(left: permitCard, right: returnCheckCard),
-        const SizedBox(height: 12),
-        summaryCard,
+        SizedBox(height: gap),
+        _twoColumnOrStack(
+          left: confirmedWaiversCard,
+          right: notesCard,
+          gap: gap,
+        ),
+        SizedBox(height: gap),
+        _twoColumnOrStack(
+          left: permitCard,
+          right: returnCheckCard,
+          gap: gap,
+        ),
+        SizedBox(height: gap),
+        _twoColumnOrStack(
+          left: conditionCard,
+          right: summaryCard,
+          gap: gap,
+        ),
       ],
     );
   }
@@ -4987,6 +4886,7 @@ class _DashboardScreenState extends State<DashboardScreen>
         ? Colors.deepOrange.shade700
         : (overdue ? Colors.red.shade700 : _statusBadgeColor(rec.status));
     return Container(
+      width: double.infinity,
       margin: const EdgeInsets.only(bottom: 8),
       padding: const EdgeInsets.all(10),
       decoration: BoxDecoration(
@@ -5001,89 +4901,102 @@ class _DashboardScreenState extends State<DashboardScreen>
                     ? Colors.red.shade500
                     : palette.primary.withValues(alpha: 0.16))),
       ),
-      child: Wrap(
-        alignment: WrapAlignment.spaceBetween,
-        crossAxisAlignment: WrapCrossAlignment.center,
-        spacing: 8,
-        runSpacing: 8,
-        children: [
-          ConstrainedBox(
-            constraints: const BoxConstraints(maxWidth: 440),
-            child: Row(
-              crossAxisAlignment: CrossAxisAlignment.center,
-              children: [
-                _buildEquipmentPhoto(
-                  getEquipmentImagePath(rec.equipmentId),
-                  width: 60,
-                  height: 60,
-                ),
-                const SizedBox(width: 10),
-                Expanded(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Text(
-                        '${rec.borrowerName} (${rec.borrowerRole}) • ${rec.quantity}x ${rec.equipmentName}',
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
-                        style: TextStyle(
-                            fontWeight: FontWeight.w800,
-                            fontSize: 14,
-                            color: toBeChecked
-                                ? Colors.deepOrange.shade900
-                                : (overdue
-                                    ? Colors.red.shade900
-                                    : Colors.black87)),
-                      ),
+      child: LayoutBuilder(
+        builder: (context, box) {
+          final isNarrow = box.maxWidth < 460;
+          final details = Row(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              _buildEquipmentPhoto(
+                getEquipmentImagePath(rec.equipmentId),
+                width: 60,
+                height: 60,
+              ),
+              const SizedBox(width: 10),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      '${rec.borrowerName} (${rec.borrowerRole}) • ${rec.quantity}x ${rec.equipmentName}',
+                      maxLines: 2,
+                      overflow: TextOverflow.ellipsis,
+                      style: TextStyle(
+                          fontWeight: FontWeight.w800,
+                          fontSize: 14,
+                          color: toBeChecked
+                              ? Colors.deepOrange.shade900
+                              : (overdue
+                                  ? Colors.red.shade900
+                                  : Colors.black87)),
+                    ),
+                    const SizedBox(height: 2),
+                    Text(
+                      '${rec.requestMode} • Borrowed ${formatShortDate(rec.borrowDate)} • Due ${formatShortDate(rec.dueDate)} • ${rec.purpose}',
+                      maxLines: 3,
+                      overflow: TextOverflow.ellipsis,
+                      style: TextStyle(
+                          fontSize: 12.5,
+                          fontWeight: FontWeight.w500,
+                          color: toBeChecked
+                              ? Colors.deepOrange.shade800
+                              : (overdue
+                                  ? Colors.red.shade800
+                                  : Colors.grey.shade700)),
+                    ),
+                    if (rec.techNote != null && rec.techNote!.isNotEmpty) ...[
                       const SizedBox(height: 2),
                       Text(
-                        '${rec.requestMode} • Borrowed ${formatShortDate(rec.borrowDate)} • Due ${formatShortDate(rec.dueDate)} • ${rec.purpose}',
+                        'Lab Technician Note: ${rec.techNote}',
                         maxLines: 2,
                         overflow: TextOverflow.ellipsis,
                         style: TextStyle(
-                            fontSize: 12.5,
-                            fontWeight: FontWeight.w500,
-                            color: toBeChecked
-                                ? Colors.deepOrange.shade800
-                                : (overdue
-                                    ? Colors.red.shade800
-                                    : Colors.grey.shade700)),
-                      ),
-                      if (rec.techNote != null && rec.techNote!.isNotEmpty) ...[
-                        const SizedBox(height: 2),
-                        Text(
-                          'Lab Technician Note: ${rec.techNote}',
-                          maxLines: 2,
-                          overflow: TextOverflow.ellipsis,
-                          style: TextStyle(
-                              fontSize: 12,
-                              fontWeight: FontWeight.w800,
-                              color: Colors.red.shade800),
-                        ),
-                      ],
-                      const SizedBox(height: 5),
-                      Wrap(
-                        spacing: 5,
-                        runSpacing: 4,
-                        children: [
-                          _buildBadgePill(badgeText, badgeCol),
-                          _modeBadgePill(rec.requestMode),
-                          _buildBadgePill(
-                              rec.conditionDisplay, Colors.teal.shade700),
-                          if (rec.paymentWaiverStatus != 'None')
-                            _buildBadgePill(
-                                'Waiver: ${rec.paymentWaiverStatus}',
-                                palette.primary),
-                        ],
+                            fontSize: 12,
+                            fontWeight: FontWeight.w800,
+                            color: Colors.red.shade800),
                       ),
                     ],
-                  ),
+                    const SizedBox(height: 5),
+                    Wrap(
+                      spacing: 5,
+                      runSpacing: 4,
+                      children: [
+                        _buildBadgePill(badgeText, badgeCol),
+                        _modeBadgePill(rec.requestMode),
+                        _buildBadgePill(
+                            rec.conditionDisplay, Colors.teal.shade700),
+                        if (rec.paymentWaiverStatus != 'None')
+                          _buildBadgePill(
+                              'Waiver: ${rec.paymentWaiverStatus}',
+                              palette.primary),
+                      ],
+                    ),
+                  ],
                 ),
+              ),
+            ],
+          );
+
+          if (isNarrow) {
+            return Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                details,
+                const SizedBox(height: 8),
+                trailing,
               ],
-            ),
-          ),
-          trailing,
-        ],
+            );
+          }
+
+          return Row(
+            crossAxisAlignment: CrossAxisAlignment.center,
+            children: [
+              Expanded(child: details),
+              const SizedBox(width: 10),
+              trailing,
+            ],
+          );
+        },
       ),
     );
   }
@@ -5227,6 +5140,7 @@ class _DashboardScreenState extends State<DashboardScreen>
     bool isDesktop = false,
   }) {
     return Container(
+      width: double.infinity,
       margin: const EdgeInsets.only(bottom: 8),
       padding: EdgeInsets.symmetric(
           horizontal: isDesktop ? 13 : 11, vertical: isDesktop ? 10 : 9),
@@ -5236,39 +5150,34 @@ class _DashboardScreenState extends State<DashboardScreen>
         border: Border.all(
             color: isOverdue ? Colors.red.shade400 : Colors.grey.shade200),
       ),
-      child: Wrap(
-        alignment: WrapAlignment.spaceBetween,
-        crossAxisAlignment: WrapCrossAlignment.center,
-        spacing: 8,
-        runSpacing: 6,
-        children: [
-          ConstrainedBox(
-            constraints: const BoxConstraints(maxWidth: 520),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text(title,
-                    maxLines: 2,
-                    overflow: TextOverflow.ellipsis,
-                    style: TextStyle(
-                        fontWeight: FontWeight.w700,
-                        fontSize: isDesktop ? 14 : 13.5,
-                        color:
-                            isOverdue ? Colors.red.shade900 : Colors.black87)),
-                const SizedBox(height: 2),
-                Text(subtitle,
-                    maxLines: 3,
-                    overflow: TextOverflow.ellipsis,
-                    style: TextStyle(
-                        fontSize: isDesktop ? 12.5 : 12,
-                        fontWeight: FontWeight.w500,
-                        color: isOverdue
-                            ? Colors.red.shade800
-                            : Colors.grey.shade700)),
-              ],
-            ),
-          ),
-          Wrap(
+      child: LayoutBuilder(
+        builder: (context, box) {
+          final isNarrow = box.maxWidth < 460;
+          final textCol = Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text(title,
+                  maxLines: 2,
+                  overflow: TextOverflow.ellipsis,
+                  style: TextStyle(
+                      fontWeight: FontWeight.w700,
+                      fontSize: isDesktop ? 14 : 13.5,
+                      color:
+                          isOverdue ? Colors.red.shade900 : Colors.black87)),
+              const SizedBox(height: 2),
+              Text(subtitle,
+                  maxLines: 3,
+                  overflow: TextOverflow.ellipsis,
+                  style: TextStyle(
+                      fontSize: isDesktop ? 12.5 : 12,
+                      fontWeight: FontWeight.w500,
+                      color: isOverdue
+                          ? Colors.red.shade800
+                          : Colors.grey.shade700)),
+            ],
+          );
+
+          final badges = Wrap(
             spacing: 6,
             runSpacing: 6,
             crossAxisAlignment: WrapCrossAlignment.center,
@@ -5276,8 +5185,28 @@ class _DashboardScreenState extends State<DashboardScreen>
               ?trailingAction,
               _buildBadgePill(badgeText, badgeColor),
             ],
-          ),
-        ],
+          );
+
+          if (isNarrow) {
+            return Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                textCol,
+                const SizedBox(height: 8),
+                badges,
+              ],
+            );
+          }
+
+          return Row(
+            crossAxisAlignment: CrossAxisAlignment.center,
+            children: [
+              Expanded(child: textCol),
+              const SizedBox(width: 10),
+              badges,
+            ],
+          );
+        },
       ),
     );
   }
@@ -5496,7 +5425,6 @@ class _DashboardScreenState extends State<DashboardScreen>
     required Widget child,
     Widget? trailing,
     bool isDesktop = false,
-    bool fillHeight = false,
   }) {
     return Container(
       width: double.infinity,
@@ -5508,7 +5436,7 @@ class _DashboardScreenState extends State<DashboardScreen>
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
-        mainAxisSize: fillHeight ? MainAxisSize.max : MainAxisSize.min,
+        mainAxisSize: MainAxisSize.min,
         children: [
           Wrap(
             alignment: WrapAlignment.spaceBetween,
@@ -5526,15 +5454,7 @@ class _DashboardScreenState extends State<DashboardScreen>
             ],
           ),
           SizedBox(height: isDesktop ? 11 : 8),
-          if (fillHeight)
-            Expanded(
-              child: SingleChildScrollView(
-                physics: const ClampingScrollPhysics(),
-                child: child,
-              ),
-            )
-          else
-            child,
+          child,
         ],
       ),
     );
@@ -5543,29 +5463,27 @@ class _DashboardScreenState extends State<DashboardScreen>
   Widget _twoColumnOrStack({
     required Widget left,
     required Widget right,
+    double gap = 14.0,
   }) {
     return LayoutBuilder(
       builder: (context, constraints) {
-        if (constraints.maxWidth < 820) {
+        if (constraints.maxWidth < 860) {
           return Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
               left,
-              const SizedBox(height: 12),
+              SizedBox(height: gap),
               right,
             ],
           );
         }
 
-        const gap = 14.0;
-        final halfWidth = (constraints.maxWidth - gap) / 2;
-
         return Row(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            SizedBox(width: halfWidth, child: left),
-            const SizedBox(width: gap),
-            SizedBox(width: halfWidth, child: right),
+            Expanded(child: left),
+            SizedBox(width: gap),
+            Expanded(child: right),
           ],
         );
       },
