@@ -143,6 +143,8 @@ class _LoginScreenState extends State<LoginScreen> {
       'hotel',
       'restaurant',
       'cruiseline',
+      'cako',
+      'catering',
     ],
   };
 

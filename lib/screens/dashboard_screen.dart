@@ -3737,11 +3737,27 @@ class _DashboardScreenState extends State<DashboardScreen>
         SizedBox(height: gap),
         metrics,
         SizedBox(height: gap),
-        _twoColumnOrStack(left: notesCard, right: updatesCard, gap: gap),
-        SizedBox(height: gap),
-        activeCard,
-        SizedBox(height: gap),
-        historyCard,
+        _twoColumnOrStack(
+          left: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              notesCard,
+              SizedBox(height: gap),
+              activeCard,
+            ],
+          ),
+          right: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              updatesCard,
+              SizedBox(height: gap),
+              historyCard,
+            ],
+          ),
+          gap: gap,
+        ),
       ],
     );
   }
@@ -4203,21 +4219,19 @@ class _DashboardScreenState extends State<DashboardScreen>
         metrics,
         SizedBox(height: gap),
         _twoColumnOrStack(
-          left: paymentWaiverDeskCard,
-          right: studentsCard,
-          gap: gap,
-        ),
-        SizedBox(height: gap),
-        _twoColumnOrStack(
-          left: recentUpdatesCard,
-          right: Column(
+          left: Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
+              paymentWaiverDeskCard,
+              SizedBox(height: gap),
               pendingWaiversCard,
               SizedBox(height: gap),
               myFacultyRecordsCard,
+              SizedBox(height: gap),
+              recentUpdatesCard,
             ],
           ),
+          right: studentsCard,
           gap: gap,
         ),
       ],
@@ -4598,7 +4612,12 @@ class _DashboardScreenState extends State<DashboardScreen>
       title: 'Equipment Condition & Stock Editor',
       trailing:
           _buildBadgePill('Live Stock Control', Colors.teal.shade700),
-      child: conditionList,
+      child: ConstrainedBox(
+        constraints: BoxConstraints(maxHeight: isDesktop ? 116 : 130),
+        child: SingleChildScrollView(
+          child: conditionList,
+        ),
+      )
     );
 
     final permitCard = _panelCard(
@@ -4751,13 +4770,18 @@ class _DashboardScreenState extends State<DashboardScreen>
               }).toList(),
             ),
           ),
-          _recordsCompactList(
-            context: context,
-            user: user,
-            palette: palette,
-            emptyText: 'No records match "$_techFilterTab".',
-            records: filteredSummaryRecords,
-            isDesktop: isDesktop,
+          ConstrainedBox(
+            constraints: BoxConstraints(maxHeight: isDesktop ? 145 : 165),
+            child: SingleChildScrollView(
+              child: _recordsCompactList(
+                context: context,
+                user: user,
+                palette: palette,
+                emptyText: 'No records match "$_techFilterTab".',
+                records: filteredSummaryRecords,
+                isDesktop: isDesktop,
+              ),
+            ),
           ),
         ],
       ),
@@ -5467,7 +5491,7 @@ class _DashboardScreenState extends State<DashboardScreen>
   }) {
     return LayoutBuilder(
       builder: (context, constraints) {
-        if (constraints.maxWidth < 860) {
+        if (constraints.maxWidth < 1024) {
           return Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
@@ -5481,9 +5505,9 @@ class _DashboardScreenState extends State<DashboardScreen>
         return Row(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            Expanded(child: left),
-            SizedBox(width: gap),
-            Expanded(child: right),
+            Expanded (flex: 1, child: left),
+            SizedBox (width: gap),
+            Expanded (flex: 1, child: right),
           ],
         );
       },
