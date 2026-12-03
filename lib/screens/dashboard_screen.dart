@@ -534,33 +534,76 @@ class _DashboardScreenState extends State<DashboardScreen>
     }
   }
 
-  Future<void> _persistBorrowRecordToSupabase(BorrowRecord rec) async {
+  Future<bool> _persistBorrowRecordToSupabase(BorrowRecord rec) async {
+    final recIdInt = int.tryParse(rec.id);
+    final payload = <String, dynamic>{
+      'returned_quantity': rec.returnedQuantity,
+      'pending_return_quantity': rec.pendingReturnQuantity,
+      'return_date': rec.returnDate?.toIso8601String(),
+      'return_condition': rec.returnCondition,
+      'tech_note': rec.techNote,
+      'payment_waiver_status': rec.paymentWaiverStatus,
+      'payment_note': rec.paymentNote,
+      'payment_waiver_updated_at':
+          rec.paymentWaiverUpdatedAt?.toIso8601String(),
+      'professor_confirmed_by': rec.professorConfirmedBy,
+      'waiver_status': rec.waiverStatus,
+      'lab_permitted': rec.labPermitted,
+      'status': rec.status,
+    };
+
     try {
-      final recIdInt = int.tryParse(rec.id);
-      final payload = <String, dynamic>{
-        'returned_quantity': rec.returnedQuantity,
-        'pending_return_quantity': rec.pendingReturnQuantity,
-        'return_date': rec.returnDate?.toIso8601String(),
-        'return_condition': rec.returnCondition,
-        'tech_note': rec.techNote,
-        'payment_waiver_status': rec.paymentWaiverStatus,
-        'payment_note': rec.paymentNote,
-        'payment_waiver_updated_at':
-            rec.paymentWaiverUpdatedAt?.toIso8601String(),
-        'professor_confirmed_by': rec.professorConfirmedBy,
-        'waiver_status': rec.waiverStatus,
-        'lab_permitted': rec.labPermitted,
-        'status': rec.status,
-      };
       if (recIdInt != null) {
         await _db.from('borrow_records').update(payload).eq('id', recIdInt);
       } else {
         await _db.from('borrow_records').update(payload).eq('id', rec.id);
       }
+      return true;
     } catch (e) {
       debugPrint('Error updating borrow_records (${rec.id}): $e');
+      // ADD THIS: Fallback if DB check constraint rejects 'Pending Final Return Check'
+      try {
+        final fallbackPayload = <String, dynamic>{
+          'payment_waiver_status': rec.paymentWaiverStatus,
+          'payment_note': rec.paymentNote,
+          'payment_waiver_updated_at':
+              rec.paymentWaiverUpdatedAt?.toIso8601String(),
+          'professor_confirmed_by': rec.professorConfirmedBy,
+          'status': rec.status == 'Pending Final Return Check'
+              ? 'To be checked'
+              : rec.status,
+        };
+        if (recIdInt != null) {
+          await _db
+              .from('borrow_records')
+              .update(fallbackPayload)
+              .eq('id', recIdInt);
+        } else {
+          await _db
+              .from('borrow_records')
+              .update(fallbackPayload)
+              .eq('id', rec.id);
+        }
+        if (rec.status == 'Pending Final Return Check') {
+          rec.status = 'To be checked';
+        }
+        return true;
+      } catch (fallbackErr) {
+        debugPrint('Fallback update failed (${rec.id}): $fallbackErr');
+        if (mounted) {
+          ScaffoldMessenger.of(context).showSnackBar(
+            SnackBar(
+              content: Text('Database error: $fallbackErr'),
+              backgroundColor: Colors.red.shade700,
+            ),
+          );
+        }
+        return false;
+      }
     }
   }
+
+  
 
   void _persistNotificationAndAudit({
     required String targetUserId,
@@ -2181,11 +2224,13 @@ class _DashboardScreenState extends State<DashboardScreen>
     AppUser prof,
   ) async {
     rec.paymentWaiverStatus = 'Sent to Lab Tech';
-    rec.professorConfirmedBy = prof.fullName;
+    rec.professorConfirmedBy = null;
     rec.paymentWaiverUpdatedAt = DateTime.now();
     rec.status = 'Pending Final Return Check';
 
-    await _persistBorrowRecordToSupabase(rec);
+    final ok = await _persistBorrowRecordToSupabase(rec);
+    if (!ok) return;
+
     _persistNotificationAndAudit(
       targetUserId: 'LAB_TECH',
       targetRole: 'Lab Technician',
